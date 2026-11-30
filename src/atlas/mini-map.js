@@ -276,23 +276,26 @@ export function createMiniMap(container, {
       const width = routeConfigValue(routeConfig, 'width') || 2.2;
       const opacity = routeConfigValue(routeConfig, 'opacity') ?? 0.55;
       const dasharray = routeConfigValue(routeConfig, 'dasharray');
+      const showBase = routeConfigValue(routeConfig, 'showBase') !== false;
 
       miniMap.addSource(sourceId, {
         type: 'geojson',
         data: partData,
         lineMetrics: true
       });
-      miniMap.addLayer({
-        id: baseLayerId,
-        type: 'line',
-        source: sourceId,
-        paint: {
-          'line-color': color,
-          'line-width': width,
-          'line-opacity': opacity,
-          ...(dasharray ? { 'line-dasharray': dasharray } : {})
-        }
-      });
+      if (showBase) {
+        miniMap.addLayer({
+          id: baseLayerId,
+          type: 'line',
+          source: sourceId,
+          paint: {
+            'line-color': color,
+            'line-width': width,
+            'line-opacity': opacity,
+            ...(dasharray ? { 'line-dasharray': dasharray } : {})
+          }
+        });
+      }
       miniMap.addLayer({
         id: progressLayerId,
         type: 'line',
@@ -304,7 +307,7 @@ export function createMiniMap(container, {
         }
       });
       dynamicSourceIds.add(sourceId);
-      dynamicLayerIds.add(baseLayerId);
+      if (showBase) dynamicLayerIds.add(baseLayerId);
       dynamicLayerIds.add(progressLayerId);
       record.layers.push({
         baseLayerId,
@@ -314,11 +317,40 @@ export function createMiniMap(container, {
     });
   }
 
-  function addRoutePoints(data) {
+  function addRoutePoints(data, locations = []) {
     if (!data) return;
     const sourceId = 'mini-route-points';
     const layerId = sourceId;
-    miniMap.addSource(sourceId, { type: 'geojson', data });
+    const validLocations = locations.filter(
+      (location) => Array.isArray(location.coordinate)
+    );
+    const pointData = {
+      ...data,
+      features: (data.features || []).map((feature) => {
+        const coordinates = feature.geometry?.coordinates;
+        const nearest = validLocations.reduce(
+          (best, location) => {
+            if (!coordinates) return best;
+            const distance = Math.hypot(
+              coordinates[0] - location.coordinate[0],
+              coordinates[1] - location.coordinate[1]
+            );
+            return !best || distance < best.distance
+              ? { distance, chapterId: location.chapterId }
+              : best;
+          },
+          null
+        );
+        return {
+          ...feature,
+          properties: {
+            ...(feature.properties || {}),
+            ...(nearest ? { chapterId: nearest.chapterId } : {})
+          }
+        };
+      })
+    };
+    miniMap.addSource(sourceId, { type: 'geojson', data: pointData });
     miniMap.addLayer({
       id: layerId,
       type: 'circle',
@@ -416,7 +448,7 @@ export function createMiniMap(container, {
       if (!item.response.ok) continue;
       if (item.kind === 'points') {
         if (token !== loadToken) return;
-        addRoutePoints(item.data);
+        addRoutePoints(item.data, nextConfig.locations || []);
         continue;
       }
       const data = await item.response.json();
@@ -425,7 +457,7 @@ export function createMiniMap(container, {
         addRoute(item.id, data, item.config);
         geometryCoordinates(data).forEach((coordinate) => bounds.extend(coordinate));
       } else if (item.kind === 'points') {
-        addRoutePoints(item.data);
+        addRoutePoints(item.data, nextConfig.locations || []);
       } else {
         addContext(item.id, data, item.config);
       }
@@ -468,19 +500,34 @@ export function createMiniMap(container, {
     positionMarker.setLngLat(coordinate);
   }
 
-  function setRouteProgress(routeId, progress) {
+  function setRouteProgress(
+    routeId,
+    progress,
+    fullOverview = false,
+    startProgress = 0,
+    beforeColor = null
+  ) {
     const record = routeRecords.get(routeId);
     if (!record || !Number.isFinite(progress)) return;
     const value = Math.max(0, Math.min(1, progress));
+    const highlightStart = Math.max(0, Math.min(1, startProgress));
     record.layers.forEach((layer, partIndex) => {
       const part = record.metric.parts[partIndex];
       const start = record.metric.length ? part.start / record.metric.length : 0;
       const end = record.metric.length
         ? (part.start + part.length) / record.metric.length
         : 0;
-      let localProgress = 0;
-      if (value >= end) localProgress = 1;
-      else if (value > start && end > start) localProgress = (value - start) / (end - start);
+      const localStart = highlightStart >= end
+        ? 1
+        : highlightStart > start && end > start
+          ? (highlightStart - start) / (end - start)
+          : 0;
+      const localEnd = value <= start
+        ? 0
+        : value >= end
+          ? 1
+          : (value - start) / (end - start);
+      const localProgress = localEnd > localStart ? localEnd : 0;
       if (miniMap.getLayer(layer.progressLayerId)) {
         const gradient = localProgress <= 0
           ? [
@@ -492,21 +539,47 @@ export function createMiniMap(container, {
               1,
               'rgba(0,0,0,0)'
             ]
-          : localProgress >= 1
+          : localProgress >= 1 && fullOverview && localStart > 0
             ? [
                 'interpolate',
                 ['linear'],
                 ['line-progress'],
                 0,
-                'rgba(0,0,0,0)',
+                beforeColor || 'rgba(0,0,0,0)',
+                localStart,
+                beforeColor || 'rgba(0,0,0,0)',
+                Math.min(1, localStart + 0.001),
+                layer.color,
                 1,
                 layer.color
               ]
-            : [
+            : localProgress >= 1 && fullOverview && localStart === 0
+            ? [
                 'interpolate',
                 ['linear'],
                 ['line-progress'],
                 0,
+                layer.color,
+                1,
+                layer.color
+              ]
+            : localProgress >= 1 && localStart === 0
+              ? [
+                  'interpolate',
+                  ['linear'],
+                  ['line-progress'],
+                  0,
+                  'rgba(0,0,0,0)',
+                  1,
+                  layer.color
+                ]
+              : [
+                'interpolate',
+                ['linear'],
+                ['line-progress'],
+                0,
+                'rgba(0,0,0,0)',
+                localStart,
                 'rgba(0,0,0,0)',
                 localProgress,
                 layer.color,
@@ -551,21 +624,74 @@ export function createMiniMap(container, {
     const currentCoordinate = isValidCoordinate(coordinate)
       ? coordinate
       : chapterCoordinate(chapter);
-    const miniMapProgress = progressOnRoute(
+    const routeMetric = routeRecords.get(selectedRoute)?.metric;
+    const coordinateProgress = progressOnRoute(
       currentCoordinate,
-      routeRecords.get(selectedRoute)?.metric
+      routeMetric
     );
-    if (Number.isFinite(miniMapProgress)) {
-      setRouteProgress(selectedRoute, miniMapProgress);
+    const coordinateMode = routeConfigValue(
+      activeConfig.routes?.[selectedRoute],
+      'progressMode'
+    ) === 'coordinate';
+    const miniMapProgress = selectedRoute === 'winter' || coordinateMode
+      ? coordinateProgress
+      : Number.isFinite(progress)
+        ? progress
+        : coordinateProgress;
+    const fullOverview = chapter?.id === 'full-route';
+    const summerOverview = chapter?.id === 'summer-route-overview';
+    const winterStart = routeConfigValue(
+      activeConfig.routes?.winter,
+      'highlightStart'
+    ) || 0;
+    if (fullOverview && routeRecords.has('summer')) {
+      setRouteProgress('summer', 1, true);
+    }
+    if (summerOverview && routeRecords.has('summer')) {
+      setRouteProgress('summer', 1, true);
+    }
+    if (fullOverview && routeRecords.has('winter')) {
+      setRouteProgress(
+        'winter',
+        1,
+        true,
+        winterStart,
+        routeConfigValue(activeConfig.routes?.winter, 'fullOverviewBeforeColor')
+      );
+    }
+    if (Number.isFinite(miniMapProgress) && !fullOverview && !summerOverview) {
+      setRouteProgress(
+        selectedRoute,
+        miniMapProgress,
+        chapter?.id === 'arunachal-full-route',
+        selectedRoute === 'winter' ? winterStart : 0
+      );
     }
     setCurrentPosition(currentCoordinate);
   }
 
   miniMap.on('click', (event) => {
-    if (!locationsLayerId) return;
-    const features = miniMap.queryRenderedFeatures(event.point, { layers: [locationsLayerId] });
+    const layers = [locationsLayerId, 'mini-route-points'].filter(Boolean);
+    if (!layers.length) return;
+    const features = miniMap.queryRenderedFeatures(event.point, { layers });
     const chapterId = features[0]?.properties?.chapterId;
     if (chapterId) onChapterSelect?.(chapterId);
+  });
+
+  miniMap.on('mouseenter', 'mini-route-points', () => {
+    miniMap.getCanvas().style.cursor = 'pointer';
+  });
+
+  miniMap.on('mouseleave', 'mini-route-points', () => {
+    miniMap.getCanvas().style.cursor = '';
+  });
+
+  miniMap.on('mouseenter', 'mini-chapter-locations-hit', () => {
+    miniMap.getCanvas().style.cursor = 'pointer';
+  });
+
+  miniMap.on('mouseleave', 'mini-chapter-locations-hit', () => {
+    miniMap.getCanvas().style.cursor = '';
   });
 
   miniMap.on('load', () => {

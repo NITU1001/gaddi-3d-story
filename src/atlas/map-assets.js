@@ -9,7 +9,7 @@ export const MAP_ASSETS = {
     storyRoute:
       '/data/states/himachal/geospatial/routes/HP_Story_Route_Final.geojson',
     storyPoints:
-      '/data/states/himachal/geospatial/points/HP_Story_Route_Points.geojson',
+      '/data/states/himachal/geospatial/points/HP_Story_Route_Points_Final.geojson',
     shearing:
       '/data/states/himachal/geospatial/context/Shearing_Locations.geojson',
     rivers:
@@ -31,7 +31,8 @@ export const MAP_ASSETS = {
             '/data/states/himachal/geospatial/routes/Bharmour_Darcha_HP_Route.geojson',
           color: '#f18700',
           width: 2.2,
-          opacity: 0.38
+          opacity: 0.38,
+          progressMode: 'coordinate'
         },
         winter: {
           url:
@@ -40,7 +41,9 @@ export const MAP_ASSETS = {
           width: 2,
           opacity: 0.34,
           dasharray: [2, 2],
-          reverse: true
+          reverse: true,
+          highlightStart: 0.433696,
+          fullOverviewBeforeColor: '#f18700'
         }
       },
       defaultRoute: 'summer',
@@ -49,7 +52,7 @@ export const MAP_ASSETS = {
       // these independently on their own miniMap profiles.
       center: [76.7, 32.15],
       zoom: 7,
-      padding: 30
+      padding: 80
     }
   },
 
@@ -71,10 +74,13 @@ export const MAP_ASSETS = {
       routes: {
         primary: {
           url: '/data/states/ladakh/geospatial/routes/Ladakh_Path.geojson',
-          color: '#e8ad4f'
+          color: '#e8ad4f',
+          showBase: true,
+          opacity: 0.34
         }
       },
-      defaultRoute: 'primary'
+      defaultRoute: 'primary',
+      padding: 80
     },
     seasonalRaster: {
       tiles:
@@ -93,15 +99,27 @@ export const MAP_ASSETS = {
   arunachal: {
     boundary:
       '/data/states/arunachal/geospatial/boundaries/AR_State_Boundary.geojson',
+    route:
+      '/data/states/arunachal/geospatial/routes/Arunachal_Route_Line.geojson',
+    storyPoints:
+      '/data/states/arunachal/geospatial/points/Arunachal_RP.geojson',
     miniMap: {
-      enabled: false,
+      enabled: true,
       context: {
         boundary: {
           url:
             '/data/states/arunachal/geospatial/boundaries/AR_State_Boundary.geojson'
         }
       },
-      routes: {}
+      routes: {
+        primary: {
+          url: '/data/states/arunachal/geospatial/routes/Arunachal_Route_Line.geojson',
+          color: '#f18700',
+          opacity: 0.34
+        }
+      },
+      defaultRoute: 'primary',
+      padding: 80
     }
   }
 };

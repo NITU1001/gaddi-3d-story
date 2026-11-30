@@ -18,6 +18,7 @@ export function getCurrentCamera(map) {
 
 
 export function createCameraComposer({ map, chapters }) {
+  let scrollEnabled = true;
   const composer = document.createElement('aside');
   composer.id = 'camera-composer';
   composer.innerHTML = `
@@ -28,6 +29,10 @@ export function createCameraComposer({ map, chapters }) {
     <label class="camera-composer-field">
       <span>Story stop</span>
       <select id="camera-composer-stop"></select>
+    </label>
+    <label class="camera-composer-scroll-toggle">
+      <input id="camera-composer-scroll" type="checkbox" checked>
+      <span>Enable scroll chapter navigation</span>
     </label>
     <div class="camera-composer-readout">
       <code id="camera-composer-output"></code>
@@ -47,6 +52,16 @@ export function createCameraComposer({ map, chapters }) {
   const stopSelect = composer.querySelector('#camera-composer-stop');
   const output = composer.querySelector('#camera-composer-output');
   const status = composer.querySelector('#camera-composer-status');
+  const scrollToggle = composer.querySelector('#camera-composer-scroll');
+
+  scrollToggle.addEventListener('change', () => {
+    scrollEnabled = scrollToggle.checked;
+    setStatus(
+      scrollEnabled
+        ? 'Scroll chapter navigation enabled.'
+        : 'Scroll chapter navigation disabled.'
+    );
+  });
 
   chapters.forEach((chapter, index) => {
     const option = document.createElement('option');
@@ -123,4 +138,8 @@ export function createCameraComposer({ map, chapters }) {
   });
   map.on('move', updateOutput);
   updateOutput();
+
+  return {
+    isScrollEnabled: () => scrollEnabled
+  };
 }

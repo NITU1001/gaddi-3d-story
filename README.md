@@ -101,6 +101,10 @@ The **Camera Composer** lets you choose a story stop, move or zoom the map, and 
 
 The active project is intentionally focused on the MapLibre atlas and its geographic story. A separate local development branch preserves an exploratory Three.js layer and the Bharmour living terrain study for later work. Those experiments are not included in the active GitHub branch or current production build. They may eventually support authored close-up scenes with terrain, woodland, sheep, and shepherds after the atlas story and map structure are stable.
 
+### Future development: Ladakh seasonal raster
+
+The Ladakh seasonal raster data is retained as a future visualization direction, but it is currently disabled in the active atlas experience.
+
 ### 6. Stop the atlas
 
 Return to the Terminal or PowerShell window and press:

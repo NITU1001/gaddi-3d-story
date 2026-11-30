@@ -2,14 +2,14 @@ export const STORY = [
   {
     id: 'ladakh',
     eyebrow: 'Case Study 02 · Trans-Himalaya',
-    title: 'A seasonal landscape shaped by movement',
-    location: 'Ladakh',
-    text: `The Changpa pastoralists move through the high
-      landscapes of Ladakh according to the changing seasons.
-      Their route connects home villages, mountain passes,
-      and grazing grounds across a wide trans-Himalayan terrain.`,
-    detail: `This opening view introduces Ladakh as a state and
-      landscape before the story enters the route itself.`,
+    title: 'The Icy Heights of Ladakh',
+    location: 'LADAKH',
+    text: `The Union Territory of Ladakh is an extremely high-altitude cold desert in the Trans-Himalayas. The harsh, dry climate and rugged terrain have rendered vast swathes of Ladakh unsuitable for cultivation. Instead, steppe vegetation and alpine rangelands dominate large tracts of the landscape, supporting a range of livelihoods centred around dynamic and sustainable livestock management.
+
+Towards the southeastern end of Ladakh lie the open, undulating plains of the Changthang Plateau. At elevations exceeding 4,500 metres, where winter temperatures plummet below -30°C, Changthang is home to the Changpas, one of the highest-living pastoral communities in the world. Follow the seasonal journey of a Changpa herder through this high-altitude environment and learn about the practices that sustain Changpa pastoral life.
+
+`,
+    detail: ``,
     center: [77.584, 34.1526],
     zoom: 6.2,
     pitch: 0,
@@ -19,25 +19,20 @@ export const STORY = [
   },
   {
     id: 'ladakh-korzok',
-    eyebrow: 'Ladakh · Home Village',
-    title: 'The seasonal cycle begins at home',
-    location: 'Korzok',
-    text: `Our journey begins in Korzok, a permanent Changpa settlement on the northwestern shore of Tso Moriri,
-    where 52-year-old Nawang Tashi maintains his family home.
-    As spring arrives in May, families begin getting their animals and supplies ready for the months ahead.
-    As temperatures rise in the months of June & July, the goats begin to moult, allowing herders to comb and collect the valuable fibre.
-    This annual harvest is one of the most important activities in the pastoral calendar. The Changra goat is specially adapted to this cold, dry environment.
-    Beneath its coarse outer coat grows the dense undercoat that insulates it through the long winter.
-    The quality of Changthang pashmina is associated with the exceptional fineness of these fibres, often around 12 microns in diameter.
-    The raw fibre eventually enters a wider trade network connecting the grazing grounds of Changthang with the weaving centres of Kashmir.
+    eyebrow: 'Home Village',
+    title: 'Preparing for the Journey',
+    location: 'KORZOK',
+    text: `Our journey begins in Korzok, a permanent Changpa settlement on the northwestern shore of Tso Moriri, where 52-year-old Nawang Tashi maintains his family home.
+As spring arrives in May, he begins preparing his mixed herd of 300 goats, sheep and yaks for the months ahead. The goats have begun to moult, and soon their famous wool undercoat, known as Pashmina or Cashmere, will be combed out for sale. 
+Income from Pashmina and livestock sales is an important source of cash for his household. 
+Once the fibre has been collected, the goats and sheep are treated in medicated dipping tanks to protect them from parasites. 
+With supplies and equipment packed and loaded onto his yaks and horses, Nawang Tashi sets off with his family and herd.
+
+
 
 
 `,
-    detail: `Once traded through Korzok, the highly-prized pashmina fibre eventually enters a wider trade network connecting Changthang with the weaving centres of Kashmir.
-The Changpa livestock are treated in medicated tanks to protect them from parasites.
-Korzok Monastery is an important hub where Changpa families from the regions of Kharnak, Samad & Rupsho come together.
-At the end of July, the families gather for the Korzok Gustor, a two-day Changthangi Nomadic Festival.
-This marks the onset of another season of migration.`,
+    detail: ``,
     center: [78.235992, 32.966262],
     zoom: 12.952,
     pitch: 62.5,
@@ -48,20 +43,18 @@ This marks the onset of another season of migration.`,
   },
   {
     id: 'ladakh-korzok-phu',
-    eyebrow: 'Ladakh · Summer Grazing',
-    title: 'Moving toward the summer pastures',
-    location: 'Korzok Phu',
-    text: `By July, Nawang Tashi has settled his flock of 300 livestock in the extremely high-altitude valley of Korzok Phu.
-    Rising nearly 800 metres above the village, this high alpine bowl is an important summer grazing ground.
-    They will stay in these highlands till October. Here, snowmelt streams
-    run down the slopes, bringing moisture to patches of grass and herbs that emerge during the short growing season.`,
-    detail: `The camp is pitched and the family's routine settles around the herd: grazing through the day,
-     tending to the animals and returning to camp in the evening.
-     Korzok Phu is also a meeting point in the wider pastoral cycle.
-     Historical accounts describe Korzok families coming together here after the early summer dispersal to different grazing areas around
-     Tso Moriri and the southern valleys.
-      The highlands are critical for the development of Pashmina.
-      Prolonged exposure to extreme cold & altitude are part of the environmental conditions under which the fine pashmina undercoat develops.`,
+    eyebrow: 'Summer Pasture',
+    title: 'Ascending to the Summer Highlands',
+    location: 'KORZOK PHU',
+    text: `In June, Nawang's herd gradually moves away from the pastures around Korzok and begins climbing towards Korzok Phu, an ancestral grazing ground. 
+    Reaching it requires ascending roughly 1,000 metres through a steep mountain passage called Yalung La (5,526 m). 
+    Nawang and his family carefully guide the animals across the pass, drawing on generations of experience.
+Korzok Phu lies within a high alpine bowl, where summer meltwater supports a flush of nutritious alpine grasses. 
+They are joined by other families from Korzok, who spend the short summer months on these highland pastures. 
+At the end of July, Nawang's family descends to Korzok Monastery for the two-day Korzok Gustor, a festival that brings together Changpa families from across Kharnak, Samad and Rupshu.
+
+`,
+    detail: ``,
     center: [78.155128, 33.037958],
     zoom: 13.714,
     pitch: 68,
@@ -72,14 +65,13 @@ This marks the onset of another season of migration.`,
   },
   {
     id: 'ladakh-lyagar-la',
-    eyebrow: 'Ladakh · Mountain Pass',
-    title: 'Crossing Lyagar La',
-    location: 'Lyagar La',
-    text: `Lyagar La is a high crossing between the village and
-      the grazing grounds. At the pass, weather, elevation,
-      and the condition of the animals shape the pace of travel.`,
-    detail: `A pass is both a physical threshold and a seasonal
-      decision point.`,
+    eyebrow: 'Mountain Pass',
+    title: 'Crossing the Mountain Ridge',
+    location: 'LYAGAR LA',
+    text: `By October, summer has passed and temperatures barely reach 10°C. It is time to move, but the hardest part of the journey remains. Lyagar La, stands at nearly 6,000 metres, amid high ridges and snowfields, where the air is thin, the cold is severe and strong winds make the crossing particularly treacherous.
+Nawang's family breaks camp before dawn and begins the crossing in the early morning, when conditions are relatively favourable. They exercise utmost caution as they guide the herd across, with sheep and goats leading the way, followed by yaks and horses carrying the family's belongings. 
+`,
+    detail: ``,
     center: [78.065436, 33.026844],
     zoom: 13.923,
     pitch: 68,
@@ -89,33 +81,19 @@ This marks the onset of another season of migration.`,
     showLegend: true
   },
   {
-    id: 'ladakh-pherse',
-    eyebrow: 'Ladakh · Seasonal Pasture',
-    title: 'A pasture between crossings',
-    location: 'Pherse',
-    text: `Pherse is one of the seasonal grazing places along
-      the route. The flock spreads across the open landscape
-      while the herders keep track of weather, water, and range.`,
-    detail: `The pasture is used for a season, then left to
-      recover before the route returns again.`,
-    center: [78.059273, 32.929632],
-    zoom: 13.628,
-    pitch: 61.5,
-    bearing: -167.12,
-    routeStop: [78.06522688269209, 32.926088786793784],
-    routeProgress: 0.42,
-    showLegend: true
-  },
-  {
     id: 'ladakh-manechan',
-    eyebrow: 'Ladakh · Seasonal Pasture',
-    title: 'Reading the grazing landscape',
-    location: 'Manechan',
-    text: `At Manechan, movement is guided by the condition of
-      the pasture. The route is not simply a line between two
-      places; it is a sequence of decisions made on the land.`,
-    detail: `The flock’s movement follows the seasonal pattern
-      of the landscape.`,
+    eyebrow: 'Transition',
+    title: 'Descending Towards the Winter Pastures',
+    location: 'MANECHAN',
+    text: `Beyond Lyagar La, the route descends nearly 800 metres towards Manechan, along the Phirtse River. 
+    As October draws to a close, conditions begin to change rapidly. 
+    Water sources have started dwindling, grasses are turning brown and temperatures are dropping sharply, even during the day. 
+    The valley also brings its own dangers. Himalayan wolves and snow leopards prowl these grazing grounds, and Nawang must remain constantly alert to protect his herd from predators. 
+    The intensifying cold also increases the risk of illness and disease among the animals. 
+    The family must therefore keep moving towards lower pastures before winter sets in.
+
+`,
+    detail: ``,
     center: [78.155409, 32.838103],
     zoom: 13.57,
     pitch: 64.5,
@@ -126,14 +104,18 @@ This marks the onset of another season of migration.`,
   },
   {
     id: 'ladakh-kyangdam',
-    eyebrow: 'Ladakh · High Pasture',
-    title: 'Holding the route together',
-    location: 'Kyangdam',
-    text: `Kyangdam is another high pasture within the seasonal
-      circuit. The animals, the herder, and the landscape form
-      one working system rather than separate parts of a map.`,
-    detail: `The route continues through a series of pastures,
-      each with its own timing and conditions.`,
+    eyebrow: 'Transition',
+    title: 'Arriving at the Wetlands',
+    location: 'KIANGDAM',
+    text: `By November, Nawang and his family have finally arrived at the wetlands near the southern tip of Tso Moriri. 
+    Fed by meltwater streams descending from the surrounding mountains, these wetlands form a mosaic of marshes, sedges, mosses and grasses. 
+    Known as Kiangdam, they take their name from the Kiang, or Tibetan wild ass, which roams freely across the surrounding plains. 
+    The wetlands also provide important habitat for migratory birds, including the black-necked crane.
+For Nawang's family, this is a brief period to prepare for the intense cold of the approaching winter. 
+Families from other parts of Korzok also begin arriving, gathering across these wetlands and surrounding plains before the end of the year.
+
+`,
+    detail: ``,
     center: [78.314441, 32.775993],
     zoom: 13.481,
     pitch: 64.5,
@@ -144,14 +126,18 @@ This marks the onset of another season of migration.`,
   },
   {
     id: 'ladakh-norbu-sumdo',
-    eyebrow: 'Ladakh · Seasonal Pasture',
-    title: 'The route reaches its open valleys',
-    location: 'Norbu Sumdo',
-    text: `Norbu Sumdo opens another section of the grazing
-      circuit. The broad terrain makes the flock appear small,
-      but the route remains carefully known and remembered.`,
-    detail: `Pastoral movement depends on knowing where the next
-      usable ground will be.`,
+    eyebrow: 'Winter Festival',
+    title: 'Celebrating the Tibetan New Year',
+    location: 'NORBU SUMDO',
+    text: `Nawang's family, along with other Changpa families, continues south across the wetlands towards Norbu Sumdo, a lush and spiritually significant landscape where the Pare Chu River flows through the Tso Moriri basin. 
+    It is December, and the Changpa community of Korzok has come together to celebrate Losar, the Tibetan New Year. 
+    The lambing season is also beginning, as ewes give birth to vulnerable young lambs that require close attention and care.
+Amid the demands of winter, with scarce fodder and forage and the constant threat of disease, 
+Losar offers a moment of renewal and hope. Families gather for ceremonial feasts and perform ritual sacrifices, 
+welcoming the new year and praying for the well-being of their people and livestock.
+
+`,
+    detail: ``,
     center: [78.348251, 32.725734],
     zoom: 13.463,
     pitch: 68,
@@ -162,18 +148,36 @@ This marks the onset of another season of migration.`,
   },
   {
     id: 'ladakh-tegazung',
-    eyebrow: 'Ladakh · The Route Continues',
-    title: 'A seasonal landscape without a fixed edge',
-    location: 'Tegazung',
-    text: `At Tegazung, the route gathers the seasonal movement
-      into a final view of the Ladakh circuit. The journey is
-      shaped by return as much as by departure.`,
-    detail: `The remaining Ladakh points will be added as their
-      camera compositions are developed.`,
+    eyebrow: 'Winter Pastures',
+    title: 'Braving the Winters',
+    location: 'TEGAZUNG PLAINS',
+    text: `With the celebrations of Losar over, Nawang and the other families make their way across Norbu La (5,081 m) towards the famous Tegazung Plains, the winter pastures of the nomadic Changpa families of Korzok. 
+    The herds now include newborn lambs, bundled into saddlebags and carried on horses and yaks. 
+From January to April, Nawang and his family must endure scarce forage, brutal temperatures, ferocious winds and heavy snowfall, before they set off back to Korzok. 
+Nawang and his family must see their animals through another of Ladakh's unforgiving winters on the roof of the world.
+
+`,
+    detail: ``,
     center: [78.538786, 32.716413],
     zoom: 14.347,
     pitch: 61.5,
     bearing: -66.73,
+    routeStop: [78.53706979612379, 32.71755439405245],
+    routeProgress: 1,
+    showLegend: true
+  },
+  {
+    id: 'ladakh-full-route',
+    eyebrow: 'Overview',
+    title: 'Journeys End',
+    location: '',
+    text: `For Nawang Tashi and many others like him, these seasonal journeys are more than a means of livelihood; they are a way of life. Their movements leave little trace beyond their footprints, yet generations of pastoralism have profoundly shaped the unforgiving landscape of Changthang. Today, this relationship faces growing pressures from changes in climate, society and the economy. As traditional pastoral livelihoods become increasingly difficult to sustain, the future of these journeys remains uncertain. Their disappearance would mean the loss of not only a way of life, but also generations of knowledge and practices that have sustained pastoralism in one of the world's harshest environments.`,
+    detail: ``,
+    center: [78.362448, 32.862452],
+    zoom: 9.707,
+    pitch: 33,
+    bearing: -50.73,
+    profilePointId: 'ladakh-tegazung',
     routeStop: [78.53706979612379, 32.71755439405245],
     routeProgress: 1,
     showLegend: true

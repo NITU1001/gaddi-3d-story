@@ -18,6 +18,8 @@ import {
   SEASON_CYCLES
 } from './seasons.js';
 import { HIMACHAL_ELEVATION_PROFILE } from './himachal-profile.js';
+import { LADAKH_ELEVATION_PROFILE } from './ladakh-profile.js';
+import { ARUNACHAL_ELEVATION_PROFILE } from './arunachal-profile.js';
 import { MAP_ASSETS } from '../atlas/map-assets.js';
 
 
@@ -53,8 +55,8 @@ export const STORY_REGISTRY = {
       journeyStartChapterId: 'ladakh-korzok'
     },
     elevationProfile: {
-      enabled: false,
-      data: null
+      enabled: true,
+      data: LADAKH_ELEVATION_PROFILE
     }
   },
   arunachal: {
@@ -66,11 +68,12 @@ export const STORY_REGISTRY = {
     elevationRange: ELEVATION_RANGES.arunachal,
     miniMap: {
       ...MAP_ASSETS.arunachal.miniMap,
-      enabled: false
+      enabled: true,
+      journeyStartChapterId: 'arunachal-nagazhur-start'
     },
     elevationProfile: {
-      enabled: false,
-      data: null
+      enabled: true,
+      data: ARUNACHAL_ELEVATION_PROFILE
     }
   }
 };
