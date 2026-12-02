@@ -1,25 +1,4 @@
-// ============================================================
-// PASTORALISM ATLAS
-//
-// INDIA ATLAS
-//      ↓ choose a case study
-//
-// HIMACHAL PRADESH
-//      ↓
-// BHARMOUR
-//      ↓
-// KUGTI
-//      ↓
-// TANDI
-//      ↓
-// DARCHA
-//      ↓
-// FULL ROUTE
-//
-// Future:
-// LADAKH
-// ARUNACHAL PRADESH
-// ============================================================
+// Pastoralism Atlas: a MapLibre story map for pastoral landscapes.
 
 
 // ============================================================
@@ -31,6 +10,29 @@ import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 
+import {
+  CASE_STUDIES,
+  CHAPTER_DIALOGUES as HIMACHAL_DIALOGUES,
+  IMAGES,
+  ELEVATION_RANGES,
+  SEASON_COLORS,
+  SEASON_CYCLES,
+  STORY as HIMACHAL_STORY,
+  STORY_REGISTRY
+} from './stories/index.js';
+
+import {
+  createCameraComposer,
+  getCurrentCamera
+} from './atlas/camera-composer.js';
+import { createMiniMap } from './atlas/mini-map.js';
+import { createElevationProfile } from './atlas/elevation-profile.js';
+import { createJourneyControls } from './atlas/journey-controls.js';
+
+import {
+  MAP_ASSETS
+} from './atlas/map-assets.js';
+
 import workerUrl from
   'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 
@@ -38,57 +40,24 @@ maplibregl.setWorkerUrl(workerUrl);
 
 
 // ============================================================
-// OLD APP
-// ============================================================
-
-const oldApp = document.querySelector('#app');
-
-if (oldApp) {
-  oldApp.style.display = 'none';
-}
-
-
-// ============================================================
 // FILE PATHS
 // ============================================================
 
-const ROUTE_URL =
-  '/data/Bharmour_Darcha_HP_Route.geojson';
-
-const POINTS_URL =
-  '/data/Bharmour_Darcha_RP_WGS84.geojson';
-
-const SHEARING_URL =
-  '/data/Shearing_Locations.geojson';
-
-const RIVERS_URL =
-  '/data/HP_Rivers.geojson';
-
-const TEMPLE_URL =
-  '/data/Kartik_Swami_Temple_WGS84.geojson';
-
-const SANCTUARY_URL =
-  '/data/Kugti_WS_WGS84.geojson';
-
-
-const IMAGES = {
-
-  bharmour:
-    '/data/images/Bharmour.png',
-
-  dipping:
-    '/data/images/Bharmour_goat_dipping.png',
-
-  jalsu:
-    '/data/images/jalsu_pass.png',
-
-  temple:
-    '/data/kartik_swami_temple.png',
-
-  darcha:
-    '/data/images/Darcha.jpg'
-
-};
+const ROUTE_URL = MAP_ASSETS.himachal.route;
+const ISPUR_DARCHA_ROUTE_URL = MAP_ASSETS.himachal.storyRoute;
+const POINTS_URL = MAP_ASSETS.himachal.storyPoints;
+const INDIVIDUAL_LADAKH_POINTS_URL = MAP_ASSETS.ladakh.points;
+const LADAKH_ROUTE_URL = MAP_ASSETS.ladakh.route;
+const LADAKH_STORY_POINTS_URL = MAP_ASSETS.ladakh.storyPoints;
+const SHEARING_URL = MAP_ASSETS.himachal.shearing;
+const RIVERS_URL = MAP_ASSETS.himachal.rivers;
+const TEMPLE_URL = MAP_ASSETS.himachal.temple;
+const SANCTUARY_URL = MAP_ASSETS.himachal.sanctuary;
+const HIMACHAL_BOUNDARY_URL = MAP_ASSETS.himachal.boundary;
+const LADAKH_BOUNDARY_URL = MAP_ASSETS.ladakh.boundary;
+const ARUNACHAL_BOUNDARY_URL = MAP_ASSETS.arunachal.boundary;
+const ARUNACHAL_ROUTE_URL = MAP_ASSETS.arunachal.route;
+const ARUNACHAL_STORY_POINTS_URL = MAP_ASSETS.arunachal.storyPoints;
 
 
 function utm43ToWgs84(
@@ -259,433 +228,31 @@ const ATLAS_CAMERA = {
 
 
 // ============================================================
-// CASE STUDIES
-//
-// For now, only the Himachal Pradesh case study is shown.
-//
-// The marker is positioned at Bharmour — the actual home
-// village and starting point of the Gaddi migration route.
-// These coordinates come from our route-point GIS data.
+// STORY STATE
 // ============================================================
 
-const CASE_STUDIES = [
+let STORY = HIMACHAL_STORY;
 
-  {
-    id: 'himachal',
+let activeDialogues = HIMACHAL_DIALOGUES;
 
-    state: 'Himachal Pradesh',
+let activeStoryId = 'himachal';
 
-    subtitle: 'Gaddi pastoralists',
+let activeSeasonCycle = SEASON_CYCLES.himachal;
 
-    // Bharmour — actual GIS point
-    center: [
-      76.5326151804133,
-      32.4444683599394
-    ],
-
-    active: true
-  }
-
-];
-
-
-// ============================================================
-// HIMACHAL STORY
-//
-// IMPORTANT:
-//
-// India is NOT in this array anymore.
-//
-// This array begins only after the user chooses Himachal.
-// ============================================================
-
-const STORY = [
-
-  // ----------------------------------------------------------
-  // 0 — HIMACHAL PRADESH
-  // ----------------------------------------------------------
-
-  {
-    id: 'himachal',
-
-    eyebrow:
-      'Case Study 01 · Western Himalaya',
-
-    title:
-      'A landscape shaped by movement',
-
-    location:
-      'Himachal Pradesh',
-
-    text:
-      `The Gaddi are a traditional agro-pastoralist community 
-      whose life revolves around rearing sheep and goats in the Western Himalaya. 
-      During summer, they move their flocks to high-altitude pastures while in winter, 
-      they descend toward the lower hills and plains. `,
-
-    center: [
-      77.15,
-      31.82
-    ],
-
-    zoom: 7.25,
-
-    pitch: 34,
-
-    bearing: -8,
-
-    routeProgress: 0,
-
-    image: null,
-
-    showLegend: false
-  },
-
-
-  // ----------------------------------------------------------
-  // 1 — BHARMOUR
-  // ----------------------------------------------------------
-
-  {
-    id: 'bharmour',
-
-    eyebrow:
-      'Home Village',
-
-    title:
-      'Preparing for the climb',
-
-    location:
-      'Bharmour',
-
-    text:
-      `Our journey follows Mohanlal, a shepherd from Bharmour, for whom returning to Bharmour is both a pause and
-      a flurry of activity before the long climb to the summer
-      pastures. The flock is sheared, supplies are gathered,
-      and the animals are prepared for the migration ahead.`,
-
-    detail:
-      `Before departure, the sheep and goats are taken to the
-      village dipping site and washed in a medicated solution
-      to help protect the herd during the months of migration.`,
-
-    center: [
-      76.547306,
-      32.440468
-    ],
-
-    zoom: 13.5,
-
-    pitch: 68,
-
-    bearing: 128.7,
-
-    routeProgress: 0.035,
-
-    routeStop: [
-      76.5326151804133,
-      32.4444683599394
-    ],
-
-    image:
-      IMAGES.bharmour,
-
-    secondImage:
-      IMAGES.dipping,
-
-    showLegend: true
-  },
-
-
-  // ----------------------------------------------------------
-  // 2 — KUGTI
-  // ----------------------------------------------------------
-
-  {
-    id: 'kugti',
-
-    eyebrow:
-      'The Journey',
-
-    title:
-      'Into the high mountains',
-
-    location:
-      'Kugti',
-
-    text:
-      `Leaving Bharmour, the migration climbs through forests,
-      valleys and alpine landscapes. These routes connect home
-      villages with grazing grounds and have been travelled
-      across generations.`,
-
-    detail:
-      `Mountain passes are more than points on a map. They link
-      valleys and grazing grounds, marking the movement from one
-      seasonal landscape into another. Near Kugti, the route also
-      passes a cultural pilgrimage site at Kartik Swami Temple and
-      enters the protected landscape of Kugti Wildlife Sanctuary.`,
-
-    center: [
-      76.715469,
-      32.471323
-    ],
-
-    zoom: 13.5,
-
-    pitch: 68,
-
-    bearing: 88.52,
-
-    routeProgress: 0.30,
-
-    routeStop: [
-      76.70291390105247,
-      32.46933363515453
-    ],
-
-    showKugtiContext: true,
-
-    image:
-      IMAGES.jalsu,
-
-    secondImage: null,
-
-    showLegend: true
-  },
-
-
-  // ----------------------------------------------------------
-  // 3 — KARTIK SWAMI TEMPLE
-  // ----------------------------------------------------------
-
-  {
-    id: 'kartik-swami-temple',
-
-    eyebrow:
-      'Cultural Site',
-
-    title:
-      'A pause along the route',
-
-    location:
-      'Kartik Swami Temple',
-
-    text:
-      `Along Mohanlal’s route, the Kartik Swami Temple stands as both a spiritual stop and a cultural anchor.
-      Here, animal sacrifices, prayers, and seasonal festivals 
-      like Lohri ki Sankranti and Veeru ki Sankranti mark an important moment in the 
-      pastoralists’ annual migration cycle.
-.`,
-
-    detail:
-      ``,
-
-    center: [
-      76.733215,
-      32.478799
-    ],
-
-    zoom: 15.156,
-
-    pitch: 50,
-
-    bearing: 7.99,
-
-    routeProgress: 0.34,
-
-    routeStop: [
-      76.73502,
-      32.47985
-    ],
-
-    showKugtiContext: true,
-
-    image:
-      IMAGES.temple,
-
-    secondImage: null,
-
-    showLegend: true
-  },
-
-
-  // ----------------------------------------------------------
-  // 4 — TANDI
-  // ----------------------------------------------------------
-
-  {
-    id: 'tandi',
-
-    eyebrow:
-      'Ecological Transition',
-
-    title:
-      'The landscape opens',
-
-    location:
-      'Tandi',
-
-    text:
-      `Beyond the alpine meadows, the migration enters the
-      higher elevations of Lahaul. The landscape becomes
-      increasingly open and sparse, with grasses, herbs,
-      stunted blue pines and low shrubs across the slopes.`,
-
-    detail:
-      `Tandi, at the confluence of the Chandra and Bhaga rivers forming the Chenab, 
-      has historically been an important tri-junction on the migration route connecting Leh, Killar, and Kaza. 
-      The gentle slopes here give Mohanlal and his flock a chance to rest and graze before the final journey into the higher summer pastures
-    `,
-
-    center: [
-      76.983644,
-      32.557597
-    ],
-
-    zoom: 13.2,
-
-    pitch: 50,
-
-    bearing: 74.76,
-
-    routeProgress: 0.72,
-
-    routeStop: [
-      76.98164016179844,
-      32.55070214186458
-    ],
-
-    showKugtiContext: true,
-
-    image: null,
-
-    secondImage: null,
-
-    showLegend: true
-  },
-
-
-  // ----------------------------------------------------------
-  // 5 — DARCHA
-  // ----------------------------------------------------------
-
-  {
-    id: 'darcha',
-
-    eyebrow:
-      'Summer Grazing Grounds',
-
-    title:
-      'Arrival in the high pastures',
-
-    location:
-      'Darcha',
-
-    text:
-      `At last, Mohanlal reaches the wide valleys of the
-      high-altitude summer pastures. The broad basins allow the
-      flock to spread out and graze while the shepherd rests,
-      repairs equipment and prepares for the weeks ahead.`,
-
-    detail:
-      `From June to August, the flock grazes these alpine
-      meadows. It is also lambing season, when Mohanlal tends
-      to newborn animals while making the most of the rich
-      summer pastures.`,
-
-    center: [
-      77.198028,
-      32.671213
-    ],
-
-    zoom: 13.5,
-
-    pitch: 52,
-
-    bearing: -71.24,
-
-    routeProgress: 1,
-
-    routeStop: [
-      77.19755939568283,
-      32.67493238488826
-    ],
-
-    showKugtiContext: true,
-
-    image:
-      IMAGES.darcha,
-
-    secondImage: null,
-
-    showLegend: true
-  },
-
-
-  // ----------------------------------------------------------
-  // 6 — FULL ROUTE
-  // ----------------------------------------------------------
-
-  {
-    id: 'full-route',
-
-    eyebrow:
-      'The Migration',
-
-    title:
-      'A journey across landscapes',
-
-    location:
-      'Bharmour → Darcha',
-
-    text:
-      `After the summer grazing, Mohanlal begins his journey back to the home village and then to the winter pastures, 
-      moving through the high and low elevations during September and October to complete his annual cycle. 
-      Viewing the full route highlights how a single community’s migration shapes its entire way of life.`, 
-      
-    detail:
-    `For the Gaddi pastoralists, transhumance is a living connection between people, animals, 
-      landscapes, and traditions. Through their seasonal movements, shepherds sustain local economies, 
-      maintain cultural heritage, and care for fragile mountain ecosystems.
- `,
-
-    center: [
-      76.958654,
-      32.531085
-    ],
-
-    zoom: 10.411,
-
-    pitch: 29.5,
-
-    bearing: -60.86,
-
-    routeProgress: 1,
-
-    showKugtiContext: true,
-
-    image: null,
-
-    secondImage: null,
-
-    showLegend: true
-  }
-
-];
-
-
-// ============================================================
-// STATE
-// ============================================================
+let activeElevationRange = ELEVATION_RANGES.himachal;
+let activeStoryConfig = STORY_REGISTRY.himachal;
 
 let atlasMode = true;
+
+let selectedOverviewState = null;
 
 let currentStoryIndex = 0;
 
 let cameraAnimating = false;
 
 let storyReady = false;
+
+let pendingCaseStudy = null;
 
 let scrollLocked = false;
 
@@ -697,18 +264,45 @@ let flockMarker = null;
 
 let routeCoordinates = [];
 
+let ladakhRouteCoordinates = [];
+
+let ladakhRouteDistances = [];
+
+let ladakhRouteLength = 0;
+
+let arunachalRouteCoordinates = [];
+
+let arunachalRouteDistances = [];
+
+let arunachalRouteLength = 0;
+
 let routeDistances = [];
 
 let routeLength = 0;
 
+let routeStartProgress = 0;
+
 let flockProgress = 0;
 
+let flockTravelDirection = 1;
+
 let flockAnimationFrame = null;
+
+let route3dLayer = null;
+
+let route3dVisible = false;
 
 const FLOCK_START_PROGRESS =
   0.003;
 
 let riverAnimationFrame = null;
+let journeyInterface = null;
+let journeyVisuals = null;
+let journeyControls = null;
+let miniMapController = null;
+let elevationProfileRenderer = null;
+let journeyExploreMode = false;
+let cameraComposer = null;
 
 
 const TANDI_RIVER_BOUNDS = [
@@ -802,6 +396,9 @@ const map = new maplibregl.Map({
         tileSize:
           256,
 
+        maxzoom:
+          17,
+
         attribution:
           'Esri, Maxar, Earthstar Geographics'
       },
@@ -823,12 +420,15 @@ const map = new maplibregl.Map({
           'terrarium',
 
         maxzoom:
-          15
+          14
 
       }
 
     },
 
+
+    glyphs:
+      'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
 
     layers: [
 
@@ -858,7 +458,7 @@ const map = new maplibregl.Map({
             0.91,
 
           'raster-fade-duration':
-            600
+            0
 
         }
 
@@ -882,10 +482,18 @@ const map = new maplibregl.Map({
     ATLAS_CAMERA.bearing,
 
   antialias:
-    true
+    true,
+
+  fadeDuration:
+    0,
+
+  refreshExpiredTiles:
+    false,
+
+  maxTileCacheSize:
+    512
 
 });
-
 
 // ============================================================
 // MAP LIMITS
@@ -896,6 +504,12 @@ map.setMinZoom(3.5);
 map.setMaxZoom(16);
 
 map.setMaxPitch(68);
+
+if (
+  typeof map.setPrefetchZoomDelta === 'function'
+) {
+  map.setPrefetchZoomDelta(2);
+}
 
 
 // ============================================================
@@ -911,333 +525,18 @@ map.addControl(
 );
 
 
-// ============================================================
-// CAMERA COMPOSER
-//
-// Development-only tool. Open the app with ?composer=1 to
-// compose and copy refined camera stops without changing the
-// normal public experience.
-// ============================================================
 
-function getCurrentCamera() {
 
-  const center =
-    map.getCenter();
 
-  return {
-    center: [
-      Number(
-        center.lng.toFixed(6)
-      ),
-      Number(
-        center.lat.toFixed(6)
-      )
-    ],
-    zoom: Number(
-      map.getZoom().toFixed(3)
-    ),
-    pitch: Number(
-      map.getPitch().toFixed(2)
-    ),
-    bearing: Number(
-      map.getBearing().toFixed(2)
-    )
-  };
+const cameraComposerMode = new URLSearchParams(
+  window.location.search
+).has('composer');
 
-}
-
-
-function formatCamera(camera) {
-
-  return JSON.stringify(
-    camera,
-    null,
-    2
-  );
-
-}
-
-
-function createCameraComposer() {
-
-  const composer =
-    document.createElement('aside');
-
-  composer.id =
-    'camera-composer';
-
-  composer.innerHTML = `
-    <div class="camera-composer-heading">
-      Camera Composer
-      <span>DEV</span>
-    </div>
-
-    <label class="camera-composer-field">
-      <span>Story stop</span>
-      <select id="camera-composer-stop"></select>
-    </label>
-
-    <div class="camera-composer-readout">
-      <code id="camera-composer-output"></code>
-    </div>
-
-    <div class="camera-composer-actions">
-      <button id="camera-composer-target" type="button">Go to stop</button>
-      <button id="camera-composer-capture" type="button">Capture stop</button>
-      <button id="camera-composer-copy" type="button">Copy camera</button>
-      <button id="camera-composer-copy-all" type="button">Copy all</button>
-    </div>
-
-    <div id="camera-composer-status" class="camera-composer-status">
-      Move the map, then copy the refined camera values.
-    </div>
-  `;
-
-  document.body.appendChild(
-    composer
-  );
-
-  const stopSelect =
-    composer.querySelector(
-      '#camera-composer-stop'
-    );
-
-  const output =
-    composer.querySelector(
-      '#camera-composer-output'
-    );
-
-  const status =
-    composer.querySelector(
-      '#camera-composer-status'
-    );
-
-  STORY.forEach(
-    (chapter, index) => {
-
-      const option =
-        document.createElement('option');
-
-      option.value =
-        String(index);
-
-      option.textContent =
-        `${String(index).padStart(2, '0')} · ${chapter.location}`;
-
-      stopSelect.appendChild(
-        option
-      );
-
-    }
-  );
-
-  const selectedChapter = () =>
-    STORY[
-      Number(
-        stopSelect.value
-      )
-    ];
-
-  const updateOutput = () => {
-
-    output.textContent =
-      formatCamera(
-        getCurrentCamera()
-      );
-
-  };
-
-  const setStatus = (
-    message
-  ) => {
-
-    status.textContent =
-      message;
-
-  };
-
-  const copyText = async (
-    text,
-    message
-  ) => {
-
-    try {
-
-      await navigator.clipboard.writeText(
-        text
-      );
-
-      setStatus(
-        message
-      );
-
-    }
-
-    catch (
-      error
-    ) {
-
-      output.textContent =
-        text;
-
-      setStatus(
-        'Clipboard access was blocked. Select and copy the text above.'
-      );
-
-    }
-
-  };
-
-  composer
-    .querySelector(
-      '#camera-composer-target'
-    )
-    .addEventListener(
-      'click',
-      () => {
-
-        const chapter =
-          selectedChapter();
-
-        map.easeTo({
-          center:
-            chapter.center,
-          zoom:
-            chapter.zoom,
-          pitch:
-            chapter.pitch,
-          bearing:
-            chapter.bearing,
-          duration:
-            900
-        });
-
-        setStatus(
-          'Adjust the map, then copy the camera values.'
-        );
-
-      }
-    );
-
-  composer
-    .querySelector(
-      '#camera-composer-capture'
-    )
-    .addEventListener(
-      'click',
-      () => {
-
-        const chapter =
-          selectedChapter();
-
-        const camera =
-          getCurrentCamera();
-
-        chapter.center =
-          camera.center;
-        chapter.zoom =
-          camera.zoom;
-        chapter.pitch =
-          camera.pitch;
-        chapter.bearing =
-          camera.bearing;
-
-        setStatus(
-          `Captured camera for ${chapter.location}. Use “Copy all” to export the refined stops.`
-        );
-
-      }
-    );
-
-  composer
-    .querySelector(
-      '#camera-composer-copy'
-    )
-    .addEventListener(
-      'click',
-      () => {
-
-        const camera =
-          getCurrentCamera();
-
-        copyText(
-          formatCamera(
-            camera
-          ),
-          `Copied camera for ${selectedChapter().location}.`
-        );
-
-      }
-    );
-
-  composer
-    .querySelector(
-      '#camera-composer-copy-all'
-    )
-    .addEventListener(
-      'click',
-      () => {
-
-        const cameras = {};
-
-        STORY.forEach(
-          (chapter) => {
-
-            cameras[
-              chapter.id
-            ] = {
-              center:
-                chapter.center,
-              zoom:
-                chapter.zoom,
-              pitch:
-                chapter.pitch,
-              bearing:
-                chapter.bearing
-            };
-
-          }
-        );
-
-        copyText(
-          formatCamera(
-            cameras
-          ),
-          `Copied ${STORY.length} story cameras.`
-        );
-
-      }
-    );
-
-  stopSelect.addEventListener(
-    'change',
-    () => {
-
-      setStatus(
-        'Use “Go to stop” or move the map to compose a new view.'
-      );
-
-    }
-  );
-
-  map.on(
-    'move',
-    updateOutput
-  );
-
-  updateOutput();
-
-}
-
-
-if (
-  new URLSearchParams(
-    window.location.search
-  ).has('composer')
-) {
-
-  createCameraComposer();
-
+if (cameraComposerMode) {
+  cameraComposer = createCameraComposer({
+    map,
+    chapters: STORY
+  });
 }
 
 
@@ -1268,8 +567,7 @@ atlasHome.innerHTML = `
     </h1>
 
     <p>
-      Explore how pastoral communities move through India's
-      diverse landscapes, connecting seasonal grazing grounds,
+      Enjoy views of the diverse landscapes and explore how pastoral communities migrate through India, connecting seasonal grazing grounds,
       settlements and ecosystems.
     </p>
 
@@ -1297,15 +595,22 @@ const caseStudyMarkers =
 
 function createCaseStudyMarkers() {
 
+  if (caseStudyMarkers.length) return;
+
+
   CASE_STUDIES.forEach(
     (caseStudy) => {
 
       const marker =
         document.createElement('button');
 
+      marker.style.pointerEvents = 'auto';
+      marker.style.zIndex = '40';
+
 
       marker.className =
         caseStudy.active
+        || caseStudy.overviewOnly
           ? 'case-study-marker active'
           : 'case-study-marker future';
 
@@ -1332,10 +637,15 @@ function createCaseStudyMarkers() {
 
       `;
 
+      const markerLabel = marker.querySelector(
+        '.case-study-label'
+      );
+      if (caseStudy.labelOffset && markerLabel) {
+        markerLabel.style.transform = `translate(${caseStudy.labelOffset[0]}px, ${caseStudy.labelOffset[1]}px)`;
+      }
 
-      if (
-        caseStudy.active
-      ) {
+
+      if (caseStudy.active) {
 
         marker.setAttribute(
           'aria-label',
@@ -1347,20 +657,29 @@ function createCaseStudyMarkers() {
           'click',
           () => {
 
-            enterHimachalCaseStudy();
+            enterStateCaseStudy(caseStudy);
 
           }
         );
 
       }
-
-
+      else if (caseStudy.overviewOnly) {
+        marker.setAttribute(
+          'aria-label',
+          `View ${caseStudy.state} boundary`
+        );
+        marker.addEventListener(
+          'click',
+          () => enterStateCaseStudy(caseStudy)
+        );
+      }
       else {
 
         marker.disabled =
           true;
 
       }
+
 
 
       const mapMarker =
@@ -1375,7 +694,7 @@ function createCaseStudyMarkers() {
         })
 
           .setLngLat(
-            caseStudy.center
+            caseStudy.markerCenter || caseStudy.center
           )
 
           .addTo(
@@ -1410,45 +729,23 @@ storyPanel.classList.add(
 );
 
 
-storyPanel.innerHTML = `
+  storyPanel.innerHTML = `
 
   <div class="story-panel-inner">
 
-    <button
-      id="back-to-atlas"
-      type="button"
-    >
-      ← Atlas
-    </button>
-
-
-    <div id="story-eyebrow"></div>
-
-    <h1 id="story-title"></h1>
-
-    <div id="story-location"></div>
+    <section id="story-dialogue" hidden>
+      <div class="story-dialogue-label">Voice from the route</div>
+      <blockquote id="story-dialogue-quote"></blockquote>
+      <div id="story-dialogue-attribution"></div>
+      <button id="story-dialogue-toggle" type="button">Read conversation</button>
+      <div id="story-dialogue-expanded" hidden></div>
+    </section>
 
     <p id="story-text"></p>
 
     <div id="story-media"></div>
 
     <p id="story-detail"></p>
-
-
-    <div class="story-progress">
-
-      <span id="story-number"></span>
-
-      <div class="story-progress-line">
-
-        <div id="story-progress-fill"></div>
-
-      </div>
-
-      <span id="story-total"></span>
-
-    </div>
-
 
     <div id="story-scroll-hint">
       Scroll to continue
@@ -1462,6 +759,425 @@ storyPanel.innerHTML = `
 document.body.appendChild(
   storyPanel
 );
+
+const chapterIdentity = document.createElement('header');
+chapterIdentity.id = 'chapter-identity';
+chapterIdentity.className = 'hidden';
+chapterIdentity.innerHTML = `
+  <h1 id="story-title"></h1>
+  <div id="story-eyebrow"></div>
+  <div id="story-location"></div>
+`;
+document.body.appendChild(chapterIdentity);
+
+
+// ============================================================
+// STORY IMAGE VIEWER
+// ============================================================
+
+const imageViewer =
+  document.createElement('div');
+
+
+imageViewer.id =
+  'image-viewer';
+
+
+imageViewer.setAttribute(
+  'aria-hidden',
+  'true'
+);
+
+
+imageViewer.innerHTML = `
+
+  <div class="image-viewer-backdrop"></div>
+
+  <div
+    class="image-viewer-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Expanded story images"
+  >
+
+    <button
+      class="image-viewer-close"
+      type="button"
+      aria-label="Close image viewer"
+    >
+      ×
+    </button>
+
+    <div class="image-viewer-heading">
+      <span id="image-viewer-location"></span>
+      <span id="image-viewer-count"></span>
+    </div>
+
+    <div class="image-viewer-stage">
+
+      <button
+        class="image-viewer-arrow image-viewer-previous"
+        type="button"
+        aria-label="Previous image"
+      >
+        ‹
+      </button>
+
+      <img
+        id="image-viewer-image"
+        alt=""
+      >
+
+      <button
+        class="image-viewer-arrow image-viewer-next"
+        type="button"
+        aria-label="Next image"
+      >
+        ›
+      </button>
+
+    </div>
+
+    <div
+      class="image-viewer-dots"
+      aria-label="Image selection"
+    ></div>
+
+  </div>
+
+`;
+
+
+document.body.appendChild(
+  imageViewer
+);
+
+
+const imageViewerImage =
+  imageViewer.querySelector(
+    '#image-viewer-image'
+  );
+
+
+const imageViewerLocation =
+  imageViewer.querySelector(
+    '#image-viewer-location'
+  );
+
+
+const imageViewerCount =
+  imageViewer.querySelector(
+    '#image-viewer-count'
+  );
+
+
+const imageViewerDots =
+  imageViewer.querySelector(
+    '.image-viewer-dots'
+  );
+
+
+const imageViewerClose =
+  imageViewer.querySelector(
+    '.image-viewer-close'
+  );
+
+
+const imageViewerPrevious =
+  imageViewer.querySelector(
+    '.image-viewer-previous'
+  );
+
+
+const imageViewerNext =
+  imageViewer.querySelector(
+    '.image-viewer-next'
+  );
+
+
+let imageViewerImages = [];
+let imageViewerIndex = 0;
+let imageViewerTouchStartX = 0;
+
+
+function renderImageViewerImage(
+  direction = 0
+) {
+
+  const image =
+    imageViewerImages[
+      imageViewerIndex
+    ];
+
+  imageViewerImage.classList.remove(
+    'image-viewer-image-next',
+    'image-viewer-image-previous'
+  );
+
+  if (direction !== 0) {
+    // Restart the entrance animation when moving between images.
+    void imageViewerImage.offsetWidth;
+
+    imageViewerImage.classList.add(
+      direction > 0
+        ? 'image-viewer-image-next'
+        : 'image-viewer-image-previous'
+    );
+  }
+
+  imageViewerImage.src =
+    image.src;
+
+  imageViewerImage.alt =
+    image.alt;
+
+  imageViewerCount.textContent =
+    `${String(imageViewerIndex + 1).padStart(2, '0')} / ${String(imageViewerImages.length).padStart(2, '0')}`;
+
+  imageViewerDots.innerHTML =
+    imageViewerImages.map(
+      (item, index) => `
+        <button
+          class="image-viewer-dot${index === imageViewerIndex ? ' active' : ''}"
+          type="button"
+          aria-label="Show image ${index + 1}"
+          aria-current="${index === imageViewerIndex}"
+          data-image-index="${index}"
+        ></button>
+      `
+    ).join('');
+
+  imageViewerDots.querySelectorAll(
+    '.image-viewer-dot'
+  ).forEach(
+    (dot) => {
+      dot.addEventListener(
+        'click',
+        () => {
+          imageViewerIndex = Number(
+            dot.dataset.imageIndex
+          );
+
+          renderImageViewerImage();
+        }
+      );
+    }
+  );
+
+  imageViewerPrevious.hidden =
+    imageViewerImages.length < 2;
+
+  imageViewerNext.hidden =
+    imageViewerImages.length < 2;
+
+  imageViewerDots.hidden =
+    imageViewerImages.length < 2;
+
+}
+
+
+function openImageViewer(
+  images,
+  index
+) {
+
+  imageViewerImages =
+    images;
+
+  imageViewerIndex =
+    index;
+
+  imageViewerLocation.textContent =
+    STORY[currentStoryIndex].location;
+
+  renderImageViewerImage();
+
+  imageViewer.classList.add(
+    'visible'
+  );
+
+  imageViewer.setAttribute(
+    'aria-hidden',
+    'false'
+  );
+
+  document.body.classList.add(
+    'image-viewer-open'
+  );
+
+  imageViewerClose.focus();
+
+}
+
+
+function closeImageViewer() {
+
+  imageViewer.classList.remove(
+    'visible'
+  );
+
+  imageViewer.setAttribute(
+    'aria-hidden',
+    'true'
+  );
+
+  document.body.classList.remove(
+    'image-viewer-open'
+  );
+
+}
+
+
+function moveImageViewer(
+  direction
+) {
+
+  if (
+    imageViewerImages.length < 2
+  ) {
+    return;
+  }
+
+  imageViewerIndex = (
+    imageViewerIndex + direction + imageViewerImages.length
+  ) % imageViewerImages.length;
+
+  renderImageViewerImage(
+    direction
+  );
+
+}
+
+
+imageViewerClose.addEventListener(
+  'click',
+  closeImageViewer
+);
+
+
+imageViewer.querySelector(
+  '.image-viewer-backdrop'
+).addEventListener(
+  'click',
+  closeImageViewer
+);
+
+
+imageViewerPrevious.addEventListener(
+  'click',
+  () => moveImageViewer(-1)
+);
+
+
+imageViewerNext.addEventListener(
+  'click',
+  () => moveImageViewer(1)
+);
+
+
+imageViewer.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.key === 'Escape') {
+      closeImageViewer();
+    }
+
+    if (event.key === 'ArrowLeft') {
+      moveImageViewer(-1);
+    }
+
+    if (event.key === 'ArrowRight') {
+      moveImageViewer(1);
+    }
+  }
+);
+
+
+imageViewer.addEventListener(
+  'touchstart',
+  (event) => {
+    imageViewerTouchStartX =
+      event.changedTouches[0].clientX;
+  },
+  {
+    passive: true
+  }
+);
+
+
+imageViewer.addEventListener(
+  'touchend',
+  (event) => {
+    const distance =
+      event.changedTouches[0].clientX
+      - imageViewerTouchStartX;
+
+    if (Math.abs(distance) > 45) {
+      moveImageViewer(
+        distance < 0 ? 1 : -1
+      );
+    }
+  },
+  {
+    passive: true
+  }
+);
+
+
+function bindStoryImages(
+  chapter
+) {
+
+  const images = [
+    chapter.image,
+    chapter.secondImage
+  ].filter(Boolean).map(
+    (src, index) => ({
+      src,
+      alt: `${chapter.location} image ${index + 1}`
+    })
+  );
+
+  mediaElement.querySelectorAll(
+    '.story-image'
+  ).forEach(
+    (image, index) => {
+      image.setAttribute(
+        'role',
+        'button'
+      );
+
+      image.setAttribute(
+        'tabindex',
+        '0'
+      );
+
+      const open = () => openImageViewer(
+        images,
+        index
+      );
+
+      image.addEventListener(
+        'click',
+        open
+      );
+
+      image.addEventListener(
+        'keydown',
+        (event) => {
+          if (
+            event.key === 'Enter'
+            || event.key === ' '
+          ) {
+            event.preventDefault();
+            open();
+          }
+        }
+      );
+    }
+  );
+
+}
 
 
 // ============================================================
@@ -1576,6 +1292,172 @@ document.body.appendChild(
   legend
 );
 
+journeyInterface = document.createElement('div');
+journeyInterface.id = 'journey-interface';
+journeyInterface.innerHTML = `
+  <section class="mini-map-panel" aria-label="Route map" hidden>
+    <div id="mini-map" aria-label="Mini-map showing the active journey"></div>
+    <div class="elevation-heading"><span>Elevation profile</span></div>
+    <svg id="elevation-profile" viewBox="0 0 320 90" role="img" aria-label="Elevation profile"></svg>
+  </section>
+  <nav id="journey-controls" class="map-toolbox" aria-label="Map controls and scale"></nav>
+`;
+document.body.appendChild(journeyInterface);
+
+journeyVisuals = journeyInterface.querySelector('.mini-map-panel');
+
+const journeyControlsContainer =
+  journeyInterface.querySelector('#journey-controls');
+
+function activeJourneyStartIndex() {
+  const startId = activeStoryConfig?.miniMap?.journeyStartChapterId;
+  return STORY.findIndex((chapter) => chapter.id === startId);
+}
+
+function journeyDataAvailable() {
+  const miniMapAvailable = Boolean(
+    activeStoryConfig?.miniMap?.enabled
+    && Object.values(activeStoryConfig.miniMap.routes || {}).some(
+      (route) => Boolean(route?.url)
+    )
+  );
+  const profileAvailable = Boolean(
+    activeStoryConfig?.elevationProfile?.enabled
+    && activeStoryConfig.elevationProfile.data
+  );
+  return { miniMapAvailable, profileAvailable };
+}
+
+function currentJourneyVisible() {
+  const startIndex = activeJourneyStartIndex();
+  const chapter = STORY[currentStoryIndex];
+  return !atlasMode
+    && startIndex >= 0
+    && currentStoryIndex >= startIndex
+    && chapter?.id !== activeStoryId;
+}
+
+function chapterLocationsForStory() {
+  return STORY
+    .map((chapter) => ({
+      chapterId: chapter.id,
+      coordinate: chapter.miniMapCoordinate || chapter.routeStop
+    }))
+    .filter((location) => Array.isArray(location.coordinate));
+}
+
+function miniMapConfigForStory() {
+  return {
+    ...(activeStoryConfig.miniMap || {}),
+    locations: chapterLocationsForStory(),
+    locationsUrl: MAP_ASSETS[activeStoryId]?.storyPoints
+  };
+}
+
+function activeJourneyRouteId(chapter = STORY[currentStoryIndex]) {
+  const routes = activeStoryConfig?.miniMap?.routes || {};
+  if (chapter?.migrationPhase === 'autumn-return' && routes.return) return 'return';
+  if (getChapterSeason(chapter) === 'winter' && routes.winter) return 'winter';
+  if (routes.summer && getChapterSeason(chapter) === 'summer') return 'summer';
+  return activeStoryConfig?.miniMap?.defaultRoute || Object.keys(routes)[0];
+}
+
+function updateJourneyPosition() {
+  if (!currentJourneyVisible()) return;
+  const chapter = STORY[currentStoryIndex];
+  const routeId = activeJourneyRouteId(chapter);
+  const progress = Number.isFinite(flockProgress)
+    ? flockProgress
+    : getStoryRouteProgress(chapter);
+  const coordinate = Number.isFinite(progress)
+    ? activeStoryId === 'ladakh'
+      ? getLadakhRouteCoordinate(progress)
+      : activeStoryId === 'arunachal'
+        ? getArunachalRouteCoordinate(progress)
+        : getRouteCoordinate(progress)
+    : null;
+  miniMapController?.setJourneyState({
+    chapter,
+    routeId,
+    progress,
+    coordinate
+  });
+}
+
+function restartActiveJourney() {
+  if (atlasMode || cameraAnimating) return;
+  const startIndex = activeJourneyStartIndex();
+  if (startIndex >= 0 && currentStoryIndex !== startIndex) {
+    goToChapter(startIndex);
+  }
+}
+
+journeyControls = createJourneyControls({
+  container: journeyControlsContainer,
+  informationContent: 'Esri, Maxar, Earthstar Geographics | MapLibre',
+  onLegendToggle: (event) => {
+    const open = !legend.classList.contains('visible');
+    legend.classList.toggle('visible', open);
+    event.currentTarget.setAttribute('aria-expanded', String(open));
+    journeyControls.setLegendExpanded(open);
+  },
+  onZoomIn: () => map.zoomIn({ duration: 500 }),
+  onZoomOut: () => map.zoomOut({ duration: 500 }),
+  onNorth: () => map.easeTo({ bearing: 0, duration: 700 }),
+  onInformation: () => {
+    const panel = journeyControlsContainer.querySelector('[data-journey-control="information-panel"]');
+    journeyControls.setInformationOpen(panel?.hidden !== false);
+  },
+  onPrevious: () => {
+    if (!atlasMode && !cameraAnimating) {
+      goToChapter(Math.max(activeJourneyStartIndex(), currentStoryIndex - 1));
+    }
+  },
+  onNext: () => {
+    if (!atlasMode && !cameraAnimating) {
+      goToChapter(Math.min(STORY.length - 1, currentStoryIndex + 1));
+    }
+  },
+  onMenuExplore: () => {
+    journeyExploreMode = !journeyExploreMode;
+    journeyExploreMode ? enableMapInteraction() : disableMapInteraction();
+    document.body.classList.toggle('exploration-mode', journeyExploreMode);
+    const exploreButton = journeyInterface.querySelector('[data-menu-action="explore"]');
+    if (exploreButton) {
+      exploreButton.textContent = journeyExploreMode ? 'Return to guided' : 'Explore map';
+    }
+  },
+  onMenuHome: () => returnToAtlas(),
+  onMenuRestart: restartActiveJourney
+});
+
+miniMapController = createMiniMap(
+  journeyInterface.querySelector('#mini-map'),
+  {
+    mapConfig: miniMapConfigForStory(),
+    onChapterSelect: (chapterId) => {
+      const index = STORY.findIndex((chapter) => chapter.id === chapterId);
+      if (index >= 0) goToChapter(index);
+    }
+  }
+);
+
+elevationProfileRenderer = createElevationProfile(
+  journeyInterface.querySelector('#elevation-profile'),
+  { profile: activeStoryConfig.elevationProfile?.data }
+);
+
+journeyControls.setControlAvailability('information', true);
+journeyControls.setControlAvailability('menu', true);
+journeyControls.setInformationOpen(false);
+journeyControls.setNorthArrow({
+  src: '/data/images/Map Scale Control.svg',
+  alt: 'North arrow'
+});
+updateJourneyInterface();
+updateJourneyScale();
+
+
 
 // ============================================================
 // STORY ELEMENTS
@@ -1599,6 +1481,151 @@ const locationElement =
   );
 
 
+function getChapterSeason(chapter) {
+  if (chapter?.season) {
+    return chapter.season;
+  }
+
+  if (
+    chapter?.migrationPhase === 'autumn-return'
+  ) {
+    return [
+      'hadsar-autumn',
+      'gadderan-belt'
+    ].includes(chapter.id)
+      ? 'summer'
+      : 'winter';
+  }
+
+  if (
+    activeStoryId === 'himachal'
+    && chapter?.id !== 'himachal'
+    && chapter?.id !== 'full-route'
+  ) {
+    return 'summer';
+  }
+
+  return null;
+}
+
+function updateJourneyInterface() {
+  const availability = journeyDataAvailable();
+  const journeyVisible = currentJourneyVisible();
+  const showMiniMap = journeyVisible && availability.miniMapAvailable;
+  const showProfile = journeyVisible && availability.profileAvailable;
+  const showJourneyUI = showMiniMap || showProfile;
+  if (journeyVisuals) journeyVisuals.hidden = !showJourneyUI;
+  journeyInterface.querySelector('#mini-map').hidden = !showMiniMap;
+  journeyInterface.querySelector('#elevation-profile').hidden = !showProfile;
+  journeyControls?.setVisible(showJourneyUI);
+
+  if (journeyVisible) updateMapVisibility();
+
+  if (showProfile) {
+    const chapter = STORY[currentStoryIndex];
+    const profileData = activeStoryConfig.elevationProfile?.data;
+    const seasonalDataset = chapter?.migrationPhase === 'autumn-return'
+      || getChapterSeason(chapter) === 'winter'
+      ? 'winter'
+      : 'summer';
+    const datasetId = profileData?.datasets?.[seasonalDataset]
+      ? seasonalDataset
+      : profileData?.defaultDataset;
+    elevationProfileRenderer?.setJourneyState({ chapter, datasetId });
+  }
+
+  if (showJourneyUI) updateJourneyPosition();
+}
+
+function haversineDistance(first, second) {
+  const earthRadius = 6371008.8;
+  const radians = (value) => value * Math.PI / 180;
+  const latitudeDelta = radians(second.lat - first.lat);
+  const longitudeDelta = radians(second.lng - first.lng);
+  const firstLatitude = radians(first.lat);
+  const secondLatitude = radians(second.lat);
+  const value = Math.sin(latitudeDelta / 2) ** 2
+    + Math.cos(firstLatitude) * Math.cos(secondLatitude)
+    * Math.sin(longitudeDelta / 2) ** 2;
+  return earthRadius * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+}
+
+function readableScaleDistance(distance) {
+  const exponent = 10 ** Math.floor(Math.log10(Math.max(1, distance)));
+  const normalized = distance / exponent;
+  const step = normalized >= 5 ? 5 : normalized >= 2 ? 2 : 1;
+  return step * exponent;
+}
+
+function formatScaleDistance(distance) {
+  return distance >= 1000
+    ? `${distance / 1000 >= 10 ? Math.round(distance / 1000) : (distance / 1000).toFixed(1)} km`
+    : `${Math.round(distance)} m`;
+}
+
+function updateJourneyScale() {
+  if (!map.loaded()) return;
+  const bounds = map.getContainer().getBoundingClientRect();
+  const sampleWidth = 160;
+  const sampleY = bounds.height * 0.68;
+  const sampleX = Math.max(20, bounds.width / 2 - sampleWidth / 2);
+  const first = map.unproject([sampleX, sampleY]);
+  const second = map.unproject([sampleX + sampleWidth, sampleY]);
+  const visibleDistance = haversineDistance(first, second);
+  const displayedDistance = readableScaleDistance(visibleDistance);
+  const lineWidth = Math.max(
+    72,
+    Math.min(sampleWidth, sampleWidth * displayedDistance / visibleDistance)
+  );
+  journeyControls?.setScaleContent({
+    label: formatScaleDistance(displayedDistance),
+    width: lineWidth
+  });
+  journeyControls?.setNorthArrow({
+    src: '/data/images/Map Scale Control.svg',
+    alt: 'North arrow',
+    rotation: map.getBearing()
+  });
+}
+
+map.on('load', updateJourneyScale);
+map.on('move', updateJourneyScale);
+map.on('resize', updateJourneyScale);
+map.on('zoom', updateJourneyScale);
+map.on('pitch', updateJourneyScale);
+map.on('rotate', updateJourneyScale);
+
+
+const dialogueElement =
+  document.querySelector(
+    '#story-dialogue'
+  );
+
+
+const dialogueQuoteElement =
+  document.querySelector(
+    '#story-dialogue-quote'
+  );
+
+
+const dialogueAttributionElement =
+  document.querySelector(
+    '#story-dialogue-attribution'
+  );
+
+
+const dialogueToggle =
+  document.querySelector(
+    '#story-dialogue-toggle'
+  );
+
+
+const dialogueExpandedElement =
+  document.querySelector(
+    '#story-dialogue-expanded'
+  );
+
+
 const textElement =
   document.querySelector(
     '#story-text'
@@ -1617,22 +1644,31 @@ const mediaElement =
   );
 
 
-const numberElement =
-  document.querySelector(
-    '#story-number'
+const progressStops = [];
+
+
+function updateProgressStopsForStory() {
+  progressStops.forEach(
+    (stop, index) => {
+      const chapter = STORY[index];
+      stop.hidden = !chapter;
+      if (chapter) {
+        stop.setAttribute(
+          'aria-label',
+          `Go to ${chapter.location}`
+        );
+        stop.querySelector('span').textContent =
+          String(index + 1).padStart(2, '0');
+        const season = getChapterSeason(chapter);
+        stop.dataset.season = season || '';
+        stop.style.setProperty(
+          '--stop-season-color',
+          SEASON_COLORS[season] || '#171a15'
+        );
+      }
+    }
   );
-
-
-const totalElement =
-  document.querySelector(
-    '#story-total'
-  );
-
-
-const progressFill =
-  document.querySelector(
-    '#story-progress-fill'
-  );
+}
 
 
 const scrollHint =
@@ -1641,10 +1677,23 @@ const scrollHint =
   );
 
 
-const backToAtlasButton =
-  document.querySelector(
-    '#back-to-atlas'
+const storyPanelInner =
+  storyPanel.querySelector(
+    '.story-panel-inner'
   );
+
+
+dialogueToggle.addEventListener(
+  'click',
+  () => {
+    const expanded =
+      !dialogueExpandedElement.hidden;
+    dialogueExpandedElement.hidden = expanded;
+    dialogueToggle.textContent = expanded
+      ? 'Read conversation'
+      : 'Close conversation';
+  }
+);
 
 
 // ============================================================
@@ -1657,7 +1706,6 @@ function updateStoryPanel() {
     STORY[
       currentStoryIndex
     ];
-
 
   storyPanel.classList.add(
     'changing'
@@ -1677,6 +1725,28 @@ function updateStoryPanel() {
 
       locationElement.textContent =
         chapter.location || '';
+
+
+      const dialogue =
+        activeDialogues[chapter.id];
+
+      dialogueElement.hidden = !dialogue;
+      dialogueExpandedElement.hidden = true;
+      dialogueToggle.textContent = 'Read conversation';
+
+      if (dialogue) {
+        dialogueQuoteElement.textContent =
+          `“${dialogue.quote}”`;
+        dialogueAttributionElement.textContent =
+          `${dialogue.speaker} · ${dialogue.role}`;
+        dialogueExpandedElement.textContent =
+          dialogue.conversation.join('\n\n');
+      }
+      else {
+        dialogueQuoteElement.textContent = '';
+        dialogueAttributionElement.textContent = '';
+        dialogueExpandedElement.textContent = '';
+      }
 
 
       textElement.textContent =
@@ -1753,54 +1823,8 @@ function updateStoryPanel() {
       }
 
 
-      // ======================================================
-      // PROGRESS
-      // ======================================================
-
-      numberElement.textContent =
-        String(
-          currentStoryIndex + 1
-        ).padStart(
-          2,
-          '0'
-        );
-
-
-      totalElement.textContent =
-        String(
-          STORY.length
-        ).padStart(
-          2,
-          '0'
-        );
-
-
-      const progress =
-        (
-          currentStoryIndex
-          /
-          (
-            STORY.length - 1
-          )
-        )
-        *
-        100;
-
-
-      progressFill.style.width =
-        `${progress}%`;
-
-
-      // ======================================================
-      // LEGEND
-      // ======================================================
-
-      legend.classList.toggle(
-
-        'visible',
-
-        chapter.showLegend
-
+      bindStoryImages(
+        chapter
       );
 
 
@@ -1825,6 +1849,8 @@ function updateStoryPanel() {
 
       }
 
+      updateJourneyInterface();
+
 
       storyPanel.classList.remove(
         'changing'
@@ -1837,48 +1863,140 @@ function updateStoryPanel() {
 }
 
 
+progressStops.forEach(
+  (stop) => {
+    stop.addEventListener(
+      'click',
+      () => {
+        goToChapter(
+          Number(
+            stop.dataset.storyIndex
+          )
+        );
+      }
+    );
+  }
+);
+
+
 // ============================================================
 // ROUTE PROGRESS
 // ============================================================
 
+function getSeasonRouteColor(
+  season = 'summer'
+) {
+  return SEASON_COLORS[season]
+    || SEASON_COLORS.summer;
+}
+
+function createRouteProgressGradient(
+  stops
+) {
+  const gradient = [
+    'interpolate',
+    ['linear'],
+    ['line-progress']
+  ];
+  let previousInput = -Infinity;
+
+  stops.forEach(([input, color]) => {
+    if (
+      Number.isFinite(input)
+      && input > previousInput
+    ) {
+      gradient.push(input, color);
+      previousInput = input;
+    }
+  });
+
+  return gradient;
+}
+
 function setRouteProgressPaint(
-  progress
+  progress,
+  season = 'summer',
+  fullOverview = false
 ) {
 
+  if (!Number.isFinite(progress)) return;
+
+  const routeColor =
+    getSeasonRouteColor(season);
+
+  const startProgress = Math.max(
+    0,
+    Math.min(1, routeStartProgress)
+  );
   const visibleProgress =
     Math.max(
-      FLOCK_START_PROGRESS,
-      progress
+      startProgress,
+      Math.min(1, progress)
     );
+
+  if (
+    visibleProgress <= startProgress
+  ) {
+    const gradient = createRouteProgressGradient([
+      [0, 'rgba(91, 76, 56, 0)'],
+      [1, 'rgba(91, 76, 56, 0)']
+    ]);
+    map.setPaintProperty(
+      'migration-route',
+      'line-gradient',
+      gradient
+    );
+
+    if (map.getLayer('migration-route-highlight')) {
+      map.setPaintProperty(
+        'migration-route-highlight',
+        'line-gradient',
+        gradient
+      );
+    }
+
+    return;
+  }
 
   const edge = Math.min(
     0.999,
     visibleProgress + 0.001
   );
+  const deolProgress = getRouteProgressForCoordinate(
+    STORY.find((chapter) => chapter.id === 'gadderan-belt')?.routeStop
+  );
 
-  const gradient = visibleProgress >= 0.999
-    ? [
-        'interpolate',
-        ['linear'],
-        ['line-progress'],
-        0,
-        '#d89535',
-        1,
-        '#e8ad4f'
-      ]
-    : [
-        'interpolate',
-        ['linear'],
-        ['line-progress'],
-        0,
-        '#d89535',
-            visibleProgress,
-        '#e8ad4f',
-        edge,
-        'rgba(91, 76, 56, 0)',
-        1,
-        'rgba(91, 76, 56, 0)'
-      ];
+  const gradient = createRouteProgressGradient(
+    visibleProgress >= 0.999
+      && fullOverview
+      && activeStoryId === 'himachal'
+      && Number.isFinite(deolProgress)
+      ? [
+          [0, getSeasonRouteColor('winter')],
+          [deolProgress, getSeasonRouteColor('winter')],
+          [Math.min(1, deolProgress + 0.001), getSeasonRouteColor('summer')],
+          [1, getSeasonRouteColor('summer')]
+        ]
+      : visibleProgress >= 0.999 && fullOverview
+      ? [
+          [0, routeColor],
+          [1, routeColor]
+        ]
+      : visibleProgress >= 0.999
+      ? [
+          [0, 'rgba(91, 76, 56, 0)'],
+          [startProgress, 'rgba(91, 76, 56, 0)'],
+          [visibleProgress, routeColor],
+          [1, routeColor]
+        ]
+      : [
+          [0, 'rgba(91, 76, 56, 0)'],
+          [startProgress, 'rgba(91, 76, 56, 0)'],
+          [visibleProgress, routeColor],
+          [edge, 'rgba(91, 76, 56, 0)'],
+          [1, 'rgba(91, 76, 56, 0)']
+        ]
+  );
 
   map.setPaintProperty(
     'migration-route',
@@ -1900,6 +2018,87 @@ function setRouteProgressPaint(
 
   }
 
+
+  if (
+    route3dLayer
+  ) {
+    route3dLayer.setProgress(
+      progress
+    );
+  }
+
+}
+
+function setAutumnRouteProgressPaint(
+  progress,
+  season = 'transit'
+) {
+
+  if (!map.getLayer('migration-route')) {
+    return;
+  }
+
+  if (!Number.isFinite(progress)) {
+    return;
+  }
+
+  const p = Math.max(0, Math.min(1, progress));
+  const summerColor = getSeasonRouteColor('summer');
+  const winterColor = getSeasonRouteColor('winter');
+  const deolChapter = STORY.find(
+    (chapter) => chapter.id === 'gadderan-belt'
+  );
+  const deolProgress = Number.isFinite(
+    deolChapter?.routeStop
+      ? getRouteProgressForCoordinate(deolChapter.routeStop)
+      : null
+  )
+    ? getRouteProgressForCoordinate(deolChapter.routeStop)
+    : routeStartProgress;
+  const leadingEdge = Math.max(0, p - 0.001);
+  const trailingEdge = Math.min(1, deolProgress + 0.001);
+
+  // Keep the gradient stops strictly increasing.
+  const gradient = createRouteProgressGradient(
+    p <= 0
+      ? [
+          [0, winterColor],
+          [deolProgress, winterColor],
+          [trailingEdge, summerColor],
+          [1, summerColor]
+        ]
+      : p >= deolProgress
+        ? [
+            [0, 'rgba(91, 76, 56, 0)'],
+            [leadingEdge, 'rgba(91, 76, 56, 0)'],
+            [p, summerColor],
+            [1, summerColor]
+          ]
+        : [
+            [0, 'rgba(91, 76, 56, 0)'],
+            [leadingEdge, 'rgba(91, 76, 56, 0)'],
+            [p, winterColor],
+            [deolProgress, winterColor],
+            [trailingEdge, summerColor],
+            [1, summerColor]
+        ]
+  );
+
+  map.setPaintProperty(
+    'migration-route',
+    'line-gradient',
+    gradient
+  );
+
+  if (map.getLayer('migration-route-highlight')) {
+
+    map.setPaintProperty(
+      'migration-route-highlight',
+      'line-gradient',
+      gradient
+    );
+
+  }
 }
 
 function updateRouteProgress(
@@ -1937,6 +2136,11 @@ function updateRouteProgress(
   }
 
   const startProgress = flockProgress;
+  const isAutumnReturn =
+  options.migrationPhase === 'autumn-return';
+  flockTravelDirection = isAutumnReturn ? -1 : 1;
+  const season =
+    options.season || 'summer';
 
   if (
     options.animate !== false
@@ -1944,20 +2148,33 @@ function updateRouteProgress(
   ) {
 
     const startedAt = performance.now();
-    const duration = options.duration
-      || Math.min(
-        1800,
-        Math.max(700, Math.abs(p - startProgress) * 2600)
-      );
+    const baseDuration = options.duration
+      || Math.abs(p - startProgress) * 2600;
+    const duration = Math.max(1, baseDuration);
 
     const animateFlock = (now) => {
+      if (
+        activeStoryId === 'himachal'
+        && STORY[currentStoryIndex]?.id === 'full-route'
+      ) {
+        flockAnimationFrame = null;
+        return;
+      }
+
       const elapsed = Math.min(1, (now - startedAt) / duration);
-      const eased = elapsed * elapsed * (3 - 2 * elapsed);
+      const eased = elapsed * elapsed * elapsed
+        * (elapsed * (elapsed * 6 - 15) + 10);
       const value = startProgress + (p - startProgress) * eased;
 
-      setRouteProgressPaint(value);
-      flockProgress = value;
-      updateFlockPosition(value);
+      if (isAutumnReturn) {
+  setAutumnRouteProgressPaint(value, season);
+} else {
+  setRouteProgressPaint(value, season);
+}
+
+flockProgress = value;
+updateFlockPosition(value);
+updateJourneyPosition();
 
       if (elapsed < 1) {
         flockAnimationFrame = requestAnimationFrame(animateFlock);
@@ -1973,85 +2190,36 @@ function updateRouteProgress(
   }
 
 
-  const edge =
-    Math.min(
-      0.999,
-      p + 0.001
-    );
-
-  const activeGradient =
-    p >= 0.999
-      ? [
-          'interpolate',
-          ['linear'],
-          ['line-progress'],
-          0,
-          '#d89535',
-          1,
-          '#e8ad4f'
-        ]
-      : [
-          'interpolate',
-          ['linear'],
-          ['line-progress'],
-          0,
-          '#d89535',
-          p,
-          '#e8ad4f',
-          edge,
-          'rgba(91, 76, 56, 0)',
-          1,
-          'rgba(91, 76, 56, 0)'
-        ];
-
-
-  map.setPaintProperty(
-    'migration-route',
-    'line-gradient',
-    activeGradient
-  );
-
   if (
-    map.getLayer(
-      'migration-route-highlight'
-    )
+    isAutumnReturn
   ) {
-
-    const highlightGradient =
-      p >= 0.999
-        ? [
-            'interpolate',
-            ['linear'],
-            ['line-progress'],
-            0,
-            'rgba(255, 238, 181, 0.78)',
-            1,
-            'rgba(255, 238, 181, 0.42)'
-          ]
-        : [
-            'interpolate',
-            ['linear'],
-            ['line-progress'],
-            0,
-            'rgba(255, 238, 181, 0.78)',
-            p,
-            'rgba(255, 238, 181, 0.42)',
-            edge,
-            'rgba(255, 238, 181, 0)',
-            1,
-            'rgba(255, 238, 181, 0)'
-          ];
-
-    map.setPaintProperty(
-      'migration-route-highlight',
-      'line-gradient',
-      highlightGradient
+    setAutumnRouteProgressPaint(
+      p,
+      season
     );
-
+    flockProgress = p;
+    updateFlockPosition(p);
+    updateJourneyPosition();
+    return;
   }
+
+
+  setRouteProgressPaint(
+    p,
+    season
+  );
 
   flockProgress = p;
   updateFlockPosition(p);
+  updateJourneyPosition();
+
+  if (
+    route3dLayer
+  ) {
+    route3dLayer.setProgress(
+      p
+    );
+  }
 
 }
 
@@ -2102,7 +2270,9 @@ function getRouteCoordinate(
 
 
 function getRouteProgressForCoordinate(
-  coordinate
+  coordinate,
+  minProgress = 0,
+  maxProgress = 1
 ) {
 
   if (
@@ -2123,6 +2293,19 @@ function getRouteProgressForCoordinate(
     index < routeCoordinates.length;
     index += 1
   ) {
+
+    const segmentStartProgress =
+  routeDistances[index - 1] / routeLength;
+
+const segmentEndProgress =
+  routeDistances[index] / routeLength;
+
+if (
+  segmentEndProgress < minProgress ||
+  segmentStartProgress > maxProgress
+) {
+  continue;
+}
 
     const start = routeCoordinates[index - 1];
     const end = routeCoordinates[index];
@@ -2164,22 +2347,93 @@ function getRouteProgressForCoordinate(
 }
 
 
-function getStoryRouteProgress(
-  chapter
-) {
+function inspectRouteProgress(coordinate) {
 
-  return getRouteProgressForCoordinate(
-    chapter.routeStop
-  )
-  ?? chapter.routeProgress;
+  if (!Array.isArray(coordinate) || coordinate.length !== 2) {
+    console.warn('Invalid coordinate:', coordinate);
+    return;
+  }
 
+  const matches = [];
+
+  for (let i = 0; i < routeCoordinates.length; i++) {
+
+    const point = routeCoordinates[i];
+
+    const distance = Math.hypot(
+      (point[0] - coordinate[0]) *
+        Math.cos(coordinate[1] * Math.PI / 180),
+      point[1] - coordinate[1]
+    );
+
+    matches.push({
+      index: i,
+      progress: routeDistances[i] / routeLength,
+      distance
+    });
+  }
+
+  matches.sort((a, b) => a.distance - b.distance);
+
+  console.table(matches.slice(0, 15));
 }
+
+
+function getStoryRouteProgress(chapter) {
+
+  // Summer overview uses exactly the same position as Darcha.
+  if (chapter.id === 'full-route') {
+    return Number.isFinite(chapter.routeProgress)
+      ? chapter.routeProgress
+      : null;
+  }
+
+  const coordinate = chapter.routeStop;
+
+  const hasValidCoordinate =
+    Array.isArray(coordinate) &&
+    coordinate.length === 2 &&
+    coordinate.every(Number.isFinite);
+
+  const calculatedProgress = hasValidCoordinate
+    ? getRouteProgressForCoordinate(
+        coordinate,
+        chapter.routeProgressMin ?? 0,
+        chapter.routeProgressMax ?? 1
+      )
+    : null;
+
+  if (Number.isFinite(calculatedProgress)) {
+    return Math.max(0, Math.min(1, calculatedProgress));
+  }
+
+  if (Number.isFinite(chapter.routeProgress)) {
+    return Math.max(0, Math.min(1, chapter.routeProgress));
+  }
+
+  console.warn(
+    'No valid route progress for chapter:',
+    chapter.id
+  );
+
+  return null;
+}
+window.inspectRouteProgress = inspectRouteProgress;
 
 
 function updateFlockPosition(
   progress
 ) {
 
+  const routeCoordinatesAvailable = routeCoordinates.length >= 2
+    && routeLength > 0;
+  const rawMarkerProgress = routeCoordinatesAvailable
+    && Number.isFinite(progress)
+    ? Math.max(
+      routeStartProgress,
+      Math.min(1, progress + flockTravelDirection * 0.00035)
+    )
+    : null;
   if (
     !flockMarker
   ) {
@@ -2188,15 +2442,21 @@ function updateFlockPosition(
 
   }
 
-  const flockProgress =
-    Math.max(
-      FLOCK_START_PROGRESS,
-      progress
-    );
+  const markerMinimum =
+    flockTravelDirection < 0
+      ? 0
+      : routeStartProgress;
+  const markerProgress = Math.max(
+    markerMinimum,
+    Math.min(
+      1,
+      progress + flockTravelDirection * 0.00035
+    )
+  );
 
   const coordinate =
     getRouteCoordinate(
-      flockProgress
+      markerProgress
     );
 
   if (
@@ -2214,6 +2474,473 @@ function updateFlockPosition(
 
   }
 
+}
+
+
+function setFlockMarkerAsset(
+  assetUrl
+) {
+  if (!flockMarker) return;
+
+  flockMarker.getElement()
+    .querySelectorAll('.flock-sheep')
+    .forEach((sheep) => {
+      sheep.src = assetUrl;
+    });
+}
+
+
+function getLadakhRouteCoordinate(
+  progress
+) {
+  if (
+    ladakhRouteCoordinates.length < 2
+    || ladakhRouteLength === 0
+  ) {
+    return null;
+  }
+
+  const targetDistance = Math.max(
+    0,
+    Math.min(1, progress)
+  ) * ladakhRouteLength;
+
+  let segment = 1;
+  while (
+    segment < ladakhRouteDistances.length - 1
+    && ladakhRouteDistances[segment] < targetDistance
+  ) {
+    segment += 1;
+  }
+
+  const previousDistance = ladakhRouteDistances[segment - 1];
+  const segmentDistance =
+    ladakhRouteDistances[segment] - previousDistance;
+  const ratio = segmentDistance === 0
+    ? 0
+    : (targetDistance - previousDistance) / segmentDistance;
+  const previous = ladakhRouteCoordinates[segment - 1];
+  const current = ladakhRouteCoordinates[segment];
+
+  return [
+    previous[0] + (current[0] - previous[0]) * ratio,
+    previous[1] + (current[1] - previous[1]) * ratio
+  ];
+}
+
+
+function getLadakhRouteProgressForCoordinate(coordinate) {
+  if (
+    ladakhRouteCoordinates.length < 2
+    || ladakhRouteLength === 0
+    || !Array.isArray(coordinate)
+  ) {
+    return null;
+  }
+
+  let closestDistance = Infinity;
+  let closestProgress = 0;
+  const latitudeScale = Math.cos(coordinate[1] * Math.PI / 180);
+
+  for (let index = 1; index < ladakhRouteCoordinates.length; index += 1) {
+    const start = ladakhRouteCoordinates[index - 1];
+    const end = ladakhRouteCoordinates[index];
+    const segmentX = (end[0] - start[0]) * latitudeScale;
+    const segmentY = end[1] - start[1];
+    const pointX = (coordinate[0] - start[0]) * latitudeScale;
+    const pointY = coordinate[1] - start[1];
+    const segmentLengthSquared = segmentX ** 2 + segmentY ** 2;
+    const ratio = segmentLengthSquared === 0
+      ? 0
+      : Math.max(
+        0,
+        Math.min(
+          1,
+          (pointX * segmentX + pointY * segmentY) / segmentLengthSquared
+        )
+      );
+    const distanceX = pointX - segmentX * ratio;
+    const distanceY = pointY - segmentY * ratio;
+    const distance = distanceX ** 2 + distanceY ** 2;
+
+    if (distance < closestDistance) {
+      closestDistance = distance;
+      closestProgress = (
+        ladakhRouteDistances[index - 1]
+        + (ladakhRouteDistances[index] - ladakhRouteDistances[index - 1]) * ratio
+      ) / ladakhRouteLength;
+    }
+  }
+
+  return closestProgress;
+}
+
+
+function updateLadakhFlockPosition(progress) {
+  if (!flockMarker) return;
+
+  const coordinate = getLadakhRouteCoordinate(
+    Math.max(0, Math.min(1, progress + 0.00035))
+  );
+
+  if (coordinate) {
+    flockMarker.setLngLat(coordinate);
+  }
+}
+
+
+function updateArunachalFlockPosition(
+  progress = flockProgress
+) {
+  if (!flockMarker) return;
+
+  const coordinate = getArunachalRouteCoordinate(
+    Math.max(0, Math.min(1, progress))
+  ) || STORY[currentStoryIndex]?.routeStop;
+
+  if (coordinate) flockMarker.setLngLat(coordinate);
+}
+
+
+function getArunachalRouteCoordinate(progress) {
+  if (!arunachalRouteCoordinates.length || !arunachalRouteLength) return null;
+  const target = Math.max(0, Math.min(1, progress)) * arunachalRouteLength;
+  let segment = 1;
+  while (
+    segment < arunachalRouteDistances.length - 1
+    && arunachalRouteDistances[segment] < target
+  ) segment += 1;
+  const previousDistance = arunachalRouteDistances[segment - 1];
+  const segmentDistance = arunachalRouteDistances[segment] - previousDistance;
+  const ratio = segmentDistance === 0
+    ? 0
+    : (target - previousDistance) / segmentDistance;
+  const previous = arunachalRouteCoordinates[segment - 1];
+  const current = arunachalRouteCoordinates[segment];
+  return [
+    previous[0] + (current[0] - previous[0]) * ratio,
+    previous[1] + (current[1] - previous[1]) * ratio
+  ];
+}
+
+
+function getArunachalRouteProgressForCoordinate(coordinate) {
+  if (!coordinate || !arunachalRouteCoordinates.length || !arunachalRouteLength) return null;
+  let nearest = { distance: Infinity, progress: 0 };
+  const scale = Math.cos(coordinate[1] * Math.PI / 180);
+  for (let index = 1; index < arunachalRouteCoordinates.length; index += 1) {
+    const start = arunachalRouteCoordinates[index - 1];
+    const end = arunachalRouteCoordinates[index];
+    const sx = (end[0] - start[0]) * scale;
+    const sy = end[1] - start[1];
+    const px = (coordinate[0] - start[0]) * scale;
+    const py = coordinate[1] - start[1];
+    const length = sx * sx + sy * sy;
+    const ratio = length === 0 ? 0 : Math.max(0, Math.min(1, (px * sx + py * sy) / length));
+    const distance = Math.hypot(px - sx * ratio, py - sy * ratio);
+    if (distance < nearest.distance) {
+      nearest = {
+        distance,
+        progress: (arunachalRouteDistances[index - 1]
+          + (arunachalRouteDistances[index] - arunachalRouteDistances[index - 1]) * ratio)
+          / arunachalRouteLength
+      };
+    }
+  }
+  return nearest.progress;
+}
+
+
+const ARUNACHAL_CHAPTER_PROGRESS = {
+  'arunachal-nagazhur-start': 0,
+  'arunachal-nguybuche': 0.167931764,
+  'arunachal-yangdoh': 0.28638972,
+  'arunachal-khawa': 0.415854833,
+  'arunachal-se-la-top': 0.620218547,
+  'arunachal-dhungkar-tso': 0.715717928,
+  'arunachal-nagazhur-return': 1,
+  'arunachal-full-route': 1
+};
+
+
+function getArunachalChapterProgress(chapter) {
+  return ARUNACHAL_CHAPTER_PROGRESS[chapter?.id];
+}
+
+
+function prepareArunachalRouteCoordinates(
+  routeGeoJSON,
+  pointsGeoJSON
+) {
+  const parts = routeGeoJSON.features
+    .filter((feature) => feature.geometry?.type === 'LineString')
+    .map((feature) => feature.geometry.coordinates);
+
+  const points = pointsGeoJSON.features
+    .slice()
+    .sort((a, b) => (a.properties?.Sequence || 0) - (b.properties?.Sequence || 0));
+  const pointBySequence = new Map(
+    points.map((feature) => [feature.properties?.Sequence, feature.geometry.coordinates])
+  );
+  const distanceTo = (first, second) => Math.hypot(
+    (first[0] - second[0]) * Math.cos(first[1] * Math.PI / 180),
+    first[1] - second[1]
+  );
+  const nearestIndex = (line, coordinate) => line.reduce(
+    (best, point, index) => {
+      const distance = distanceTo(point, coordinate);
+      return distance < best.distance ? { index, distance } : best;
+    },
+    { index: 0, distance: Infinity }
+  ).index;
+
+  const outbound = parts.slice().sort((a, b) => b.length - a.length)[0] || [];
+  const yangdoh = pointBySequence.get(5);
+  const khawa = pointBySequence.get(6);
+  const tseringmo = pointBySequence.get(2);
+  const yangdohIndex = nearestIndex(outbound, yangdoh);
+  const khawaIndex = nearestIndex(outbound, khawa);
+  const outboundToKhawa = outbound.slice(0, khawaIndex + 1);
+  const returnToYangdoh = outbound.slice(yangdohIndex, khawaIndex + 1).reverse();
+
+  const remaining = parts.filter((part) => part !== outbound);
+  const returnPart = remaining.slice().sort(
+    (a, b) => distanceTo(a[0], yangdoh) - distanceTo(b[0], yangdoh)
+  )[0] || [];
+  const homePart = remaining.find((part) => part !== returnPart) || [];
+  const orientedReturn = distanceTo(returnPart[0], yangdoh)
+    <= distanceTo(returnPart[returnPart.length - 1], yangdoh)
+    ? returnPart
+    : returnPart.slice().reverse();
+  const orientedHome = distanceTo(homePart[0], tseringmo)
+    >= distanceTo(homePart[homePart.length - 1], tseringmo)
+    ? homePart.slice().reverse()
+    : homePart;
+
+  arunachalRouteCoordinates = [
+    ...outboundToKhawa,
+    ...returnToYangdoh.slice(1),
+    ...orientedReturn.slice(1),
+    ...orientedHome.slice(1)
+  ];
+  arunachalRouteDistances = [0];
+  arunachalRouteLength = 0;
+  for (let index = 1; index < arunachalRouteCoordinates.length; index += 1) {
+    const previous = arunachalRouteCoordinates[index - 1];
+    const current = arunachalRouteCoordinates[index];
+    const scale = Math.cos(((previous[1] + current[1]) / 2) * Math.PI / 180);
+    arunachalRouteLength += Math.hypot(
+      (current[0] - previous[0]) * scale,
+      current[1] - previous[1]
+    );
+    arunachalRouteDistances.push(arunachalRouteLength);
+  }
+
+  return {
+    type: 'FeatureCollection',
+    features: [{
+      type: 'Feature',
+      properties: {},
+      geometry: {
+        type: 'LineString',
+        coordinates: arunachalRouteCoordinates
+      }
+    }]
+  };
+}
+
+
+function updateArunachalRouteProgress(
+  progress,
+  duration = 0,
+  startCoordinate = null,
+  endCoordinate = null
+) {
+  if (flockAnimationFrame) {
+    cancelAnimationFrame(flockAnimationFrame);
+    flockAnimationFrame = null;
+  }
+
+  const target = Math.max(0, Math.min(1, progress));
+  const start = Math.max(0, Math.min(1, flockProgress));
+  if (duration <= 0) {
+    flockProgress = target;
+    setArunachalRouteProgressPaint(target);
+    updateArunachalFlockPosition(target);
+    updateJourneyPosition();
+    return;
+  }
+
+  const startedAt = performance.now();
+  const animate = (now) => {
+    if (
+      activeStoryId === 'arunachal'
+      && STORY[currentStoryIndex]?.id === 'arunachal-full-route'
+    ) {
+      flockAnimationFrame = null;
+      return;
+    }
+
+    const elapsed = Math.min(1, (now - startedAt) / duration);
+    const eased = elapsed * elapsed * elapsed
+      * (elapsed * (elapsed * 6 - 15) + 10);
+    const value = start + (target - start) * eased;
+    flockProgress = value;
+    setArunachalRouteProgressPaint(value);
+    updateArunachalFlockPosition(value);
+    updateJourneyPosition();
+
+    if (elapsed < 1) {
+      flockAnimationFrame = requestAnimationFrame(animate);
+    }
+    else {
+      flockAnimationFrame = null;
+    }
+  };
+
+  flockAnimationFrame = requestAnimationFrame(animate);
+}
+
+
+function setArunachalRouteProgressPaint(
+  progress,
+  fullOverview = false
+) {
+  if (!map.getLayer('arunachal-route')) return;
+
+  const value = Math.max(0, Math.min(1, progress));
+  const edge = Math.min(0.999, value + 0.001);
+  const gradient = createRouteProgressGradient(
+    value >= 0.999 && fullOverview
+      ? [
+          [0, getSeasonRouteColor('summer')],
+          [1, getSeasonRouteColor('summer')]
+        ]
+      : value >= 0.999
+        ? [
+            [0, 'rgba(91, 76, 56, 0)'],
+            [1, getSeasonRouteColor('summer')]
+          ]
+        : [
+            [0, 'rgba(91, 76, 56, 0)'],
+            [value, getSeasonRouteColor('summer')],
+            [edge, 'rgba(91, 76, 56, 0)'],
+            [1, 'rgba(91, 76, 56, 0)']
+          ]
+  );
+
+  map.setPaintProperty(
+    'arunachal-route',
+    'line-gradient',
+    gradient
+  );
+}
+
+
+function prepareLadakhRouteCoordinates(routeGeoJSON) {
+  const line = routeGeoJSON.features.find(
+    (feature) => feature.geometry?.type === 'LineString'
+  )?.geometry.coordinates || [];
+
+  ladakhRouteCoordinates = line;
+  ladakhRouteDistances = [0];
+  ladakhRouteLength = 0;
+
+  for (let index = 1; index < line.length; index += 1) {
+    const previous = line[index - 1];
+    const current = line[index];
+    const longitudeDistance =
+      (current[0] - previous[0])
+      * Math.cos(((current[1] + previous[1]) / 2) * Math.PI / 180);
+    const latitudeDistance = current[1] - previous[1];
+
+    ladakhRouteLength += Math.sqrt(
+      longitudeDistance * longitudeDistance
+      + latitudeDistance * latitudeDistance
+    );
+    ladakhRouteDistances.push(ladakhRouteLength);
+  }
+}
+
+
+function setLadakhRouteProgressPaint(
+  progress,
+  fullOverview = false
+) {
+  if (!map.getLayer('ladakh-route')) return;
+
+  const value = Math.max(0, Math.min(1, progress));
+  const edge = Math.min(0.999, value + 0.001);
+  const routeColor = getSeasonRouteColor('summer');
+  const gradient = createRouteProgressGradient(
+    value >= 0.999 && fullOverview
+      ? [
+          [0, routeColor],
+          [1, routeColor]
+        ]
+      : value >= 0.999
+        ? [
+            [0, 'rgba(91, 76, 56, 0)'],
+            [1, routeColor]
+        ]
+      : [
+          [0, 'rgba(91, 76, 56, 0)'],
+          [value, routeColor],
+          [edge, 'rgba(91, 76, 56, 0)'],
+          [1, 'rgba(91, 76, 56, 0)']
+        ]
+  );
+
+  map.setPaintProperty(
+    'ladakh-route',
+    'line-gradient',
+    gradient
+  );
+}
+
+
+function updateLadakhRouteProgress(
+  progress,
+  duration = 0,
+  fullOverview = false
+) {
+  if (flockAnimationFrame) {
+    cancelAnimationFrame(flockAnimationFrame);
+    flockAnimationFrame = null;
+  }
+
+  const target = Math.max(0, Math.min(1, progress));
+  const start = flockProgress;
+
+  if (duration <= 0 || Math.abs(target - start) <= 0.001) {
+    setLadakhRouteProgressPaint(target, fullOverview);
+    flockProgress = target;
+    updateLadakhFlockPosition(target);
+    updateJourneyPosition();
+    return;
+  }
+
+  const startedAt = performance.now();
+  const animate = (now) => {
+    const elapsed = Math.min(1, (now - startedAt) / duration);
+    const eased = elapsed * elapsed * elapsed
+      * (elapsed * (elapsed * 6 - 15) + 10);
+    const value = start + (target - start) * eased;
+
+    setLadakhRouteProgressPaint(value);
+    flockProgress = value;
+    updateLadakhFlockPosition(value);
+    updateJourneyPosition();
+
+    if (elapsed < 1) {
+      flockAnimationFrame = requestAnimationFrame(animate);
+    }
+    else {
+      flockAnimationFrame = null;
+    }
+  };
+
+  flockAnimationFrame = requestAnimationFrame(animate);
 }
 
 
@@ -2274,6 +3001,665 @@ function prepareRouteCoordinates(
 
   }
 
+  routeStartProgress =
+    getRouteProgressForCoordinate(
+      [76.5326151804133, 32.4444683599394]
+    ) || 0;
+
+}
+
+
+// ============================================================
+// RAISED 3D ROUTE
+// ============================================================
+
+function createRaisedRouteLayer() {
+
+  const getRoutePoints = () => routeCoordinates.map(
+    (coordinate, index) => {
+      const elevation = map.queryTerrainElevation(
+        coordinate,
+        {
+          exaggerated: true
+        }
+      ) || 0;
+
+      const mercator =
+        maplibregl.MercatorCoordinate.fromLngLat(
+          coordinate,
+          elevation + 28
+        );
+
+      const previous =
+        routeCoordinates[Math.max(0, index - 1)];
+
+      const next =
+        routeCoordinates[Math.min(
+          routeCoordinates.length - 1,
+          index + 1
+        )];
+
+      const previousMercator =
+        maplibregl.MercatorCoordinate.fromLngLat(
+          previous,
+          0
+        );
+
+      const nextMercator =
+        maplibregl.MercatorCoordinate.fromLngLat(
+          next,
+          0
+        );
+
+      const tangentX =
+        nextMercator.x - previousMercator.x;
+
+      const tangentY =
+        nextMercator.y - previousMercator.y;
+
+      const tangentLength = Math.sqrt(
+        tangentX * tangentX
+        + tangentY * tangentY
+      ) || 1;
+
+      return {
+        x: mercator.x,
+        y: mercator.y,
+        z: mercator.z,
+        normalX: -tangentY / tangentLength,
+        normalY: tangentX / tangentLength,
+        meterScale:
+          mercator.meterInMercatorCoordinateUnits(),
+        progress:
+          routeLength === 0
+            ? 0
+            : routeDistances[index] / routeLength
+      };
+    }
+  );
+  console.log('=== DARCHA ROUTE PROGRESS ===');
+
+inspectRouteProgress([
+  77.19755939568283,
+  32.67493238488826
+]);
+
+console.log('=== HADSAR ROUTE PROGRESS ===');
+
+inspectRouteProgress([
+    76.61126,
+    32.45489
+
+]);
+
+
+  let routePoints =
+    getRoutePoints();
+
+
+  const tubeData = [
+    {
+      radius: 11,
+      color: [0.08, 0.055, 0.025],
+      alpha: 0.28
+    },
+    {
+      radius: 7,
+      color: [0.23, 0.12, 0.035],
+      alpha: 0.92
+    },
+    {
+      radius: 3.5,
+      color: [0.93, 0.57, 0.16],
+      alpha: 1
+    }
+  ];
+
+
+  const buildTube = (
+    radius
+  ) => {
+    const vertices = [];
+    const ringSegments = 8;
+
+    const rings = routePoints.map(
+      (point, index) => {
+        const previous = routePoints[
+          Math.max(0, index - 1)
+        ];
+
+        const next = routePoints[
+          Math.min(
+            routePoints.length - 1,
+            index + 1
+          )
+        ];
+
+        let tangentX = next.x - previous.x;
+        let tangentY = next.y - previous.y;
+        let tangentZ = next.z - previous.z;
+
+        const tangentLength = Math.sqrt(
+          tangentX * tangentX
+          + tangentY * tangentY
+          + tangentZ * tangentZ
+        ) || 1;
+
+        tangentX /= tangentLength;
+        tangentY /= tangentLength;
+        tangentZ /= tangentLength;
+
+        let sideX = tangentY;
+        let sideY = -tangentX;
+        let sideZ = 0;
+
+        const sideLength = Math.sqrt(
+          sideX * sideX
+          + sideY * sideY
+        ) || 1;
+
+        sideX /= sideLength;
+        sideY /= sideLength;
+
+        const normalX =
+          sideY * tangentZ - sideZ * tangentY;
+        const normalY =
+          sideZ * tangentX - sideX * tangentZ;
+        const normalZ =
+          sideX * tangentY - sideY * tangentX;
+
+        return Array.from(
+          {
+            length: ringSegments
+          },
+          (_, segment) => {
+            const angle =
+              segment / ringSegments * Math.PI * 2;
+            const radialX =
+              sideX * Math.cos(angle)
+              + normalX * Math.sin(angle);
+            const radialY =
+              sideY * Math.cos(angle)
+              + normalY * Math.sin(angle);
+            const radialZ =
+              sideZ * Math.cos(angle)
+              + normalZ * Math.sin(angle);
+            const offset =
+              radius * point.meterScale;
+
+            return {
+              x: point.x + radialX * offset,
+              y: point.y + radialY * offset,
+              z: point.z + radialZ * offset,
+              normalX: radialX,
+              normalY: radialY,
+              normalZ: radialZ,
+              progress: point.progress
+            };
+          }
+        );
+      }
+    );
+
+    for (
+      let index = 1;
+      index < rings.length;
+      index += 1
+    ) {
+      const previousRing = rings[index - 1];
+      const currentRing = rings[index];
+
+      for (
+        let segment = 0;
+        segment < ringSegments;
+        segment += 1
+      ) {
+        const nextSegment =
+          (segment + 1) % ringSegments;
+        const corners = [
+          previousRing[segment],
+          currentRing[segment],
+          currentRing[nextSegment],
+          previousRing[nextSegment]
+        ];
+
+        [
+          corners[0],
+          corners[1],
+          corners[2],
+          corners[0],
+          corners[2],
+          corners[3]
+        ].forEach(
+          (vertex) => {
+            vertices.push(
+              vertex.x,
+              vertex.y,
+              vertex.z,
+              vertex.normalX,
+              vertex.normalY,
+              vertex.normalZ,
+              vertex.progress
+            );
+          }
+        );
+      }
+    }
+
+    return new Float32Array(
+      vertices
+    );
+  };
+
+
+  const layer = {
+    id: 'gaddi-route-3d',
+
+    type: 'custom',
+
+    renderingMode: '3d',
+
+    onAdd(mapInstance, gl) {
+      this.map = mapInstance;
+      this.gl = gl;
+
+      const vertexShader = gl.createShader(
+        gl.VERTEX_SHADER
+      );
+
+      gl.shaderSource(
+        vertexShader,
+        `
+          attribute vec3 a_position;
+          attribute vec3 a_normal;
+          attribute float a_progress;
+          uniform mat4 u_matrix;
+          varying float v_progress;
+          varying vec3 v_normal;
+
+          void main() {
+            gl_Position = u_matrix * vec4(a_position, 1.0);
+            v_progress = a_progress;
+            v_normal = a_normal;
+          }
+        `
+      );
+
+      gl.compileShader(
+        vertexShader
+      );
+
+      const fragmentShader = gl.createShader(
+        gl.FRAGMENT_SHADER
+      );
+
+      gl.shaderSource(
+        fragmentShader,
+        `
+          precision highp float;
+
+          uniform float u_progress;
+          uniform vec3 u_color;
+          uniform float u_alpha;
+
+          varying float v_progress;
+          varying vec3 v_normal;
+
+          void main() {
+            if (v_progress > u_progress) {
+              discard;
+            }
+
+            float head = 1.0 - smoothstep(
+              0.0,
+              0.045,
+              abs(v_progress - u_progress)
+            );
+
+            vec3 color = mix(
+              u_color,
+              vec3(1.0, 0.82, 0.42),
+              head * 0.58
+            );
+
+            vec3 lightDirection = normalize(
+              vec3(-0.45, -0.55, 0.9)
+            );
+
+            float lighting = 0.38 + 0.62 * max(
+              dot(
+                normalize(v_normal),
+                lightDirection
+              ),
+              0.0
+            );
+
+            gl_FragColor = vec4(
+              color * lighting,
+              u_alpha + head * 0.16
+            );
+          }
+        `
+      );
+
+      gl.compileShader(
+        fragmentShader
+      );
+
+      this.program = gl.createProgram();
+
+      gl.attachShader(
+        this.program,
+        vertexShader
+      );
+
+      gl.attachShader(
+        this.program,
+        fragmentShader
+      );
+
+      gl.linkProgram(
+        this.program
+      );
+
+      this.positionLocation =
+        gl.getAttribLocation(
+          this.program,
+          'a_position'
+        );
+
+      this.normalLocation =
+        gl.getAttribLocation(
+          this.program,
+          'a_normal'
+        );
+
+      this.progressLocation =
+        gl.getAttribLocation(
+          this.program,
+          'a_progress'
+        );
+
+      this.matrixLocation =
+        gl.getUniformLocation(
+          this.program,
+          'u_matrix'
+        );
+
+      this.routeProgressLocation =
+        gl.getUniformLocation(
+          this.program,
+          'u_progress'
+        );
+
+      this.colorLocation =
+        gl.getUniformLocation(
+          this.program,
+          'u_color'
+        );
+
+      this.alphaLocation =
+        gl.getUniformLocation(
+          this.program,
+          'u_alpha'
+        );
+
+      this.buffers = tubeData.map(
+        (tube) => {
+          const buffer = gl.createBuffer();
+          const data = buildTube(
+            tube.radius
+          );
+
+          gl.bindBuffer(
+            gl.ARRAY_BUFFER,
+            buffer
+          );
+
+          gl.bufferData(
+            gl.ARRAY_BUFFER,
+            data,
+            gl.STATIC_DRAW
+          );
+
+          return {
+            ...tube,
+            buffer,
+            vertexCount: data.length / 7
+          };
+        }
+      );
+
+      gl.bindBuffer(
+        gl.ARRAY_BUFFER,
+        null
+      );
+    },
+
+    setProgress(progress) {
+      this.progress = progress;
+      map.triggerRepaint();
+    },
+
+    setVisible(visible) {
+      this.visible = visible;
+      map.triggerRepaint();
+    },
+
+    refreshTerrain() {
+      routePoints =
+        getRoutePoints();
+
+      if (
+        !this.buffers
+      ) {
+        return;
+      }
+
+      this.buffers.forEach(
+        (tube) => {
+          const data = buildTube(
+            tube.radius
+          );
+
+          this.gl.bindBuffer(
+            this.gl.ARRAY_BUFFER,
+            tube.buffer
+          );
+
+          this.gl.bufferData(
+            this.gl.ARRAY_BUFFER,
+            data,
+            this.gl.STATIC_DRAW
+          );
+        }
+      );
+
+      this.gl.bindBuffer(
+        this.gl.ARRAY_BUFFER,
+        null
+      );
+
+      map.triggerRepaint();
+    },
+
+    progress: 0,
+
+    visible: false,
+
+    render(gl, args) {
+      if (
+        !this.visible
+        || !this.program
+        || !routePoints.length
+      ) {
+        return;
+      }
+
+      const hadDepthTest =
+        gl.isEnabled(
+          gl.DEPTH_TEST
+        );
+
+      const hadCullFace =
+        gl.isEnabled(
+          gl.CULL_FACE
+        );
+
+      const hadBlend =
+        gl.isEnabled(
+          gl.BLEND
+        );
+
+      const hadDepthWrite =
+        gl.getParameter(
+          gl.DEPTH_WRITEMASK
+        );
+
+      const matrix =
+        args.defaultProjectionData?.mainMatrix
+        || args.mainMatrix
+        || args.matrix;
+
+      gl.useProgram(
+        this.program
+      );
+
+      gl.uniformMatrix4fv(
+        this.matrixLocation,
+        false,
+        matrix
+      );
+
+      gl.uniform1f(
+        this.routeProgressLocation,
+        this.progress
+      );
+
+      gl.enable(
+        gl.BLEND
+      );
+
+      gl.blendFunc(
+        gl.SRC_ALPHA,
+        gl.ONE_MINUS_SRC_ALPHA
+      );
+
+      gl.disable(
+        gl.CULL_FACE
+      );
+
+      gl.depthMask(
+        false
+      );
+
+      this.buffers.forEach(
+        (tube) => {
+          gl.bindBuffer(
+            gl.ARRAY_BUFFER,
+            tube.buffer
+          );
+
+          gl.enableVertexAttribArray(
+            this.positionLocation
+          );
+
+          gl.vertexAttribPointer(
+            this.positionLocation,
+            3,
+            gl.FLOAT,
+            false,
+            28,
+            0
+          );
+
+          gl.enableVertexAttribArray(
+            this.normalLocation
+          );
+
+          gl.vertexAttribPointer(
+            this.normalLocation,
+            3,
+            gl.FLOAT,
+            false,
+            28,
+            12
+          );
+
+          gl.enableVertexAttribArray(
+            this.progressLocation
+          );
+
+          gl.vertexAttribPointer(
+            this.progressLocation,
+            1,
+            gl.FLOAT,
+            false,
+            28,
+            24
+          );
+
+          gl.uniform3fv(
+            this.colorLocation,
+            tube.color
+          );
+
+          gl.uniform1f(
+            this.alphaLocation,
+            tube.alpha
+          );
+
+          gl.drawArrays(
+            gl.TRIANGLES,
+            0,
+            tube.vertexCount
+          );
+        }
+      );
+
+      gl.bindBuffer(
+        gl.ARRAY_BUFFER,
+        null
+      );
+
+      gl.depthMask(
+        hadDepthWrite
+      );
+
+      if (
+        hadDepthTest
+      ) {
+        gl.enable(
+          gl.DEPTH_TEST
+        );
+      }
+
+      if (
+        hadCullFace
+      ) {
+        gl.enable(
+          gl.CULL_FACE
+        );
+      }
+
+      if (
+        hadBlend
+      ) {
+        gl.enable(
+          gl.BLEND
+        );
+      }
+      else {
+        gl.disable(
+          gl.BLEND
+        );
+      }
+    }
+  };
+
+
+  return layer;
+
 }
 
 
@@ -2294,22 +3680,46 @@ function updateMapVisibility() {
   const showRoute =
     !atlasMode
     &&
+    activeStoryId === 'himachal'
+    &&
     currentStoryIndex >= 1;
+
+  const showActiveFlockRoute =
+    showRoute
+    || (
+      !atlasMode
+      && activeStoryId === 'ladakh'
+      && currentStoryIndex >= 1
+    )
+    || (
+      !atlasMode
+      && activeStoryId === 'arunachal'
+      && currentStoryIndex >= 1
+    );
+
+  const showHimachalBoundary =
+    !atlasMode
+    && activeStoryId === 'himachal';
 
   const showKugtiContext =
     !atlasMode
+    && activeStoryId === 'himachal'
     &&
     STORY[
       currentStoryIndex
     ].showKugtiContext === true;
 
-  const showTandiRiver =
+  const showTandiRiver = false;
+
+  const showLadakhStory =
     !atlasMode
-    &&
-    STORY[
-      currentStoryIndex
-    ].id ===
-    'tandi';
+    && activeStoryId === 'ladakh'
+    && currentStoryIndex >= 1;
+
+  const showArunachalStory =
+    !atlasMode
+    && activeStoryId === 'arunachal'
+    && currentStoryIndex >= 1;
 
 
   const visibility =
@@ -2317,16 +3727,120 @@ function updateMapVisibility() {
       ? 'visible'
       : 'none';
 
+  const activeRouteColor = getSeasonRouteColor(
+    getChapterSeason(STORY[currentStoryIndex])
+  );
+
+  [
+    'migration-route-base',
+    'migration-route',
+    'migration-route-highlight'
+  ].forEach(
+    (layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setPaintProperty(
+          layerId,
+          layerId.endsWith('points')
+            ? 'text-color'
+            : 'line-color',
+          activeRouteColor
+        );
+      }
+    }
+  );
+
+
+  if (
+    route3dLayer
+  ) {
+    route3dLayer.setVisible(
+      showRoute
+    );
+  }
+
+  [
+    'himachal-boundary-fill',
+    'himachal-boundary-outline'
+  ].forEach(
+    (layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          'visibility',
+          showHimachalBoundary ? 'visible' : 'none'
+        );
+      }
+    }
+  );
+
+  [
+    ['ladakh', 'ladakh-boundary-fill'],
+    ['ladakh', 'ladakh-boundary-outline'],
+    ['arunachal', 'arunachal-boundary-fill'],
+    ['arunachal', 'arunachal-boundary-outline']
+  ].forEach(
+    ([stateId, layerId]) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          'visibility',
+          (
+            atlasMode
+            && selectedOverviewState === stateId
+          )
+          || (
+            !atlasMode
+            && activeStoryId === stateId
+          )
+            ? 'visible'
+            : 'none'
+        );
+      }
+    }
+  );
+
+  [
+    'ladakh-route-casing',
+    'ladakh-route',
+    'ladakh-route-points',
+    'ladakh-route-labels'
+  ].forEach(
+    (layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          'visibility',
+          showLadakhStory && layerId !== 'ladakh-route-casing'
+            ? 'visible'
+            : 'none'
+        );
+      }
+    }
+  );
+
+  [
+    'arunachal-route',
+    'arunachal-route-points',
+    'arunachal-route-labels'
+  ].forEach(
+    (layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          'visibility',
+          showArunachalStory ? 'visible' : 'none'
+        );
+      }
+    }
+  );
+
 
   [
 
     'route-points',
     'route-labels',
-    'migration-route-casing',
-    'migration-route-base',
     'migration-route',
     'migration-route-highlight',
-    'shearing-location',
     'kugti-sanctuary-fill',
     'kugti-sanctuary-outline',
     'tandi-river-shadow',
@@ -2358,6 +3872,21 @@ function updateMapVisibility() {
 
       }
     );
+
+  [
+    'individual-ladakh-points',
+    'individual-ladakh-labels'
+  ].forEach(
+    (layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          'visibility',
+          showLadakhStory ? 'visible' : 'none'
+        );
+      }
+    }
+  );
 
 
   if (
@@ -2417,7 +3946,7 @@ function updateMapVisibility() {
     flockMarker
   ) {
 
-    flockMarker.getElement().style.display = showRoute
+    flockMarker.getElement().style.display = showActiveFlockRoute
       ? 'block'
       : 'none';
 
@@ -2428,16 +3957,61 @@ function updateMapVisibility() {
     showRoute
   ) {
 
+    if (
+      activeStoryId === 'himachal'
+      && STORY[currentStoryIndex]?.id === 'full-route'
+    ) {
+      if (flockAnimationFrame) {
+        cancelAnimationFrame(flockAnimationFrame);
+        flockAnimationFrame = null;
+      }
+      setRouteProgressPaint(1, 'summer', true);
+      flockProgress = 0;
+      updateFlockPosition(0);
+    }
+    else {
+
       updateRouteProgress(
 
         getStoryRouteProgress(
           STORY[
             currentStoryIndex
           ]
-        )
+        ),
+        {
+          migrationPhase:
+            STORY[currentStoryIndex]?.migrationPhase,
+          season: getChapterSeason(STORY[currentStoryIndex])
+        }
 
       );
 
+    }
+
+  }
+  else if (
+    !atlasMode
+    && activeStoryId === 'arunachal'
+    && currentStoryIndex >= 1
+  ) {
+    setArunachalRouteProgressPaint(
+      flockProgress,
+      STORY[currentStoryIndex]?.id === 'arunachal-full-route'
+    );
+    updateArunachalFlockPosition(flockProgress);
+  }
+  else if (
+    !atlasMode
+    && activeStoryId === 'ladakh'
+    && currentStoryIndex >= 1
+  ) {
+    updateLadakhRouteProgress(
+      getLadakhRouteProgressForCoordinate(
+        STORY[currentStoryIndex]?.routeStop
+      ) || 0,
+      0,
+      STORY[currentStoryIndex]?.id === 'ladakh-full-route'
+    );
   }
 
 }
@@ -2447,7 +4021,7 @@ function updateMapVisibility() {
 // MAP INTERACTION
 // ============================================================
 
-function disableExploration() {
+function disableMapInteraction() {
 
   map.dragPan.disable();
 
@@ -2464,7 +4038,7 @@ function disableExploration() {
 }
 
 
-function enableExploration() {
+function enableMapInteraction() {
 
   map.dragPan.enable();
 
@@ -2487,7 +4061,8 @@ function enableExploration() {
 
 function easeCamera(
   options
-) {
+)
+{
 
   return new Promise(
     (resolve) => {
@@ -2549,6 +4124,99 @@ function easeCamera(
 
 }
 
+// ============================================================
+// CONTINUOUS CAMERA FLIGHT THROUGH WAYPOINTS
+// ============================================================
+
+function flyCameraThroughWaypoints(
+  waypoints,
+  duration = 9000
+) {
+
+  return new Promise((resolve) => {
+
+    if (waypoints.length < 2) {
+      resolve();
+      return;
+    }
+
+    const startedAt = performance.now();
+
+
+
+
+function interpolateCamera(progress) {
+
+  const segments = waypoints.length - 1;
+  const position = Math.min(
+  Math.max(progress * segments, 0),
+  segments
+);
+
+const index = Math.min(
+  Math.floor(position),
+  segments - 1
+);
+
+const t = Math.max(
+  0,
+  Math.min(1, position - index)
+);
+
+  const from = waypoints[index];
+  const to = waypoints[index + 1];
+
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  const bearingDifference =
+    ((to.bearing - from.bearing + 540) % 360) - 180;
+
+  return {
+    center: [
+      lerp(from.center[0], to.center[0], t),
+      lerp(from.center[1], to.center[1], t)
+    ],
+
+    zoom: lerp(from.zoom, to.zoom, t),
+
+    pitch: lerp(from.pitch, to.pitch, t),
+
+    bearing: from.bearing + bearingDifference * t
+  };
+}
+
+
+    function animate(now) {
+
+      const elapsed = now - startedAt;
+
+      const rawProgress = Math.min(
+        1,
+        elapsed / duration
+      );
+
+      // Smooth acceleration at the beginning and
+      // deceleration at the end of the complete flight.
+      const progress = rawProgress;
+
+      const camera = interpolateCamera(progress);
+
+      map.jumpTo(camera);
+
+      if (rawProgress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        resolve();
+      }
+    }
+
+    requestAnimationFrame(animate);
+
+  });
+
+}
+
 
 // ============================================================
 // SIMPLE CAMERA
@@ -2589,16 +4257,18 @@ async function simpleCameraMove(
 // ============================================================
 
 function getTravelCamera(
+
   fromIndex,
   toIndex
-) {
+) {const fromId = STORY[fromIndex]?.id;
+const toId = STORY[toIndex]?.id;
 
   // Bharmour → Kugti
 
   if (
-    fromIndex === 1
+    fromId === 'bharmour'
     &&
-    toIndex === 2
+    toId === 'kugti'
   ) {
 
     return {
@@ -2623,9 +4293,9 @@ function getTravelCamera(
   // Kugti → Kartik Swami Temple
 
   if (
-    fromIndex === 2
+    fromId === 'kugti'
     &&
-    toIndex === 3
+    toId === 'kartik-swami-temple'
   ) {
 
     return {
@@ -2647,12 +4317,12 @@ function getTravelCamera(
   }
 
 
-  // Kartik Swami Temple → Tandi
+  // Kartik Swami Temple → Kugti - Jot
 
   if (
-    fromIndex === 3
+    fromId === 'kartik-swami-temple'
     &&
-    toIndex === 4
+    toId === 'kugti-jot'
   ) {
 
     return {
@@ -2672,6 +4342,24 @@ function getTravelCamera(
     };
 
   }
+  // ======================================================
+// Kugti Jot → Tandi
+// ======================================================
+
+if (
+  fromId === 'kugti-jot'
+  &&
+  toId === 'tandi'
+) {
+
+  return {
+    zoom: 12.2,
+    pitch: 48,
+    duration1: 1400,
+    duration2: 2400
+  };
+
+}
 
 
   return {
@@ -2705,145 +4393,231 @@ async function migrationCameraMove(
   const destination = STORY[toIndex];
   const travel = getTravelCamera(fromIndex, toIndex);
 
-  if (
-    false
-  ) {
+  if (activeStoryId === 'arunachal') {
+    const startProgress = Number.isFinite(
+      getArunachalChapterProgress(STORY[fromIndex])
+    )
+      ? getArunachalChapterProgress(STORY[fromIndex])
+      : flockProgress;
+    const endProgress = Number.isFinite(
+      getArunachalChapterProgress(destination)
+    )
+      ? getArunachalChapterProgress(destination)
+      : startProgress;
+    const duration = 2600;
+    const startedAt = performance.now();
 
-    const startCenter =
-      map.getCenter().toArray();
+    const animateMiniMapPosition = (now) => {
+      const progress = Math.min(
+        1,
+        (now - startedAt) / duration
+      );
+      const eased = progress * progress * progress
+        * (progress * (progress * 6 - 15) + 10);
+      const routeProgress = startProgress
+        + (endProgress - startProgress) * eased;
+      const coordinate = getArunachalRouteCoordinate(routeProgress);
 
-    const startZoom =
-      map.getZoom();
+      miniMapController?.setJourneyState({
+        chapter: destination,
+        routeId: 'primary',
+        coordinate
+      });
 
-    const startPitch =
-      map.getPitch();
-
-    const startBearing =
-      map.getBearing();
-
-    const duration =
-      travel.duration1
-      + travel.duration2;
-
-    await new Promise(
-      (resolve) => {
-
-        const startedAt =
-          performance.now();
-
-        const animateCamera =
-          (now) => {
-
-            const rawProgress =
-              Math.min(
-                1,
-                (now - startedAt)
-                / duration
-              );
-
-            const easedProgress =
-              rawProgress
-              * rawProgress
-              * (3 - 2 * rawProgress);
-
-            const finalCenter = [
-              startCenter[0]
-              + (
-                destination.center[0]
-                - startCenter[0]
-              )
-              * easedProgress,
-              startCenter[1]
-              + (
-                destination.center[1]
-                - startCenter[1]
-              )
-              * easedProgress
-            ];
-
-            const liftProgress =
-              Math.min(
-                1,
-                rawProgress / 0.35
-              );
-
-            const finalProgress =
-              Math.max(
-                0,
-                (rawProgress - 0.72)
-                / 0.28
-              );
-
-            const pitch =
-              startPitch
-              + (
-                travel.pitch
-                - startPitch
-              )
-              * liftProgress
-              + (
-                destination.pitch
-                - travel.pitch
-              )
-              * finalProgress;
-
-            const zoom =
-              startZoom
-              + (
-                travel.zoom
-                - startZoom
-              )
-              * liftProgress
-              + (
-                destination.zoom
-                - travel.zoom
-              )
-              * finalProgress;
-
-            const bearing =
-              startBearing
-              + (
-                destination.bearing
-                - startBearing
-              )
-              * easedProgress;
-
-            map.jumpTo({
-              center:
-                finalCenter,
-              zoom,
-              pitch,
-              bearing
-            });
-
-            if (
-              rawProgress < 1
-            ) {
-
-              requestAnimationFrame(
-                animateCamera
-              );
-
-            }
-            else {
-
-              resolve();
-
-            }
-
-          };
-
-        requestAnimationFrame(
-          animateCamera
-        );
-
+      if (progress < 1) {
+        requestAnimationFrame(animateMiniMapPosition);
       }
-    );
+    };
 
+    await Promise.all([
+      simpleCameraMove(destination, duration),
+      new Promise((resolve) => {
+        requestAnimationFrame((now) => {
+          animateMiniMapPosition(now);
+          resolve();
+        });
+      })
+    ]);
     return;
-
   }
 
+  if (
+    destination.migrationPhase === 'autumn-return'
+  ) {
+    const startCenter = map.getCenter().toArray();
+    const approachCenter = [
+      startCenter[0]
+        + (destination.center[0] - startCenter[0]) * 0.55,
+      startCenter[1]
+        + (destination.center[1] - startCenter[1]) * 0.55
+    ];
+
+    await easeCamera({
+      center: approachCenter,
+      zoom: travel.zoom,
+      pitch: travel.pitch,
+      bearing: destination.bearing,
+      duration: travel.duration1 + 500,
+      easing: (t) => t * t * (3 - 2 * t)
+    });
+
+    await easeCamera({
+      center: destination.center,
+      zoom: destination.zoom,
+      pitch: destination.pitch,
+      bearing: destination.bearing,
+      duration: travel.duration2 + 500,
+      easing: (t) => t * t * (3 - 2 * t)
+    });
+
+    return;
+  }
+
+    // ======================================================
+  // CINEMATIC MOUNTAIN PASS — KUGTI JOT
+  // ======================================================
+
+  if (
+    STORY[fromIndex]?.id === 'kartik-swami-temple' &&
+    destination.id === 'kugti-jot'
+  ) {
+
+    const startCenter = map.getCenter().toArray();
+
+    // Temporary approach viewpoint between the temple
+    // and the mountain pass.
+    const approachCenter = [
+      startCenter[0] +
+        (destination.center[0] - startCenter[0]) * 0.55,
+
+      startCenter[1] +
+        (destination.center[1] - startCenter[1]) * 0.55
+    ];
+
+    // Stage 1 — Pull back and approach the mountains.
+    await easeCamera({
+      center: approachCenter,
+      zoom: 11.8,
+      pitch: 55,
+      bearing: destination.bearing,
+      duration: 2400,
+      easing: (t) => t * t * (3 - 2 * t)
+    });
+
+    // Stage 2 — Move into the saved pass viewpoint.
+    await easeCamera({
+      center: destination.center,
+      zoom: destination.zoom,
+      pitch: destination.pitch,
+      bearing: destination.bearing,
+      duration: 2800,
+      easing: (t) => t * t * (3 - 2 * t)
+    });
+
+    return;
+  }
+
+// ======================================================
+// KUGTI JOT → TANDI — SMOOTH CAMERA TRANSITION
+// ======================================================
+
+if (
+  STORY[fromIndex]?.id === 'kugti-jot' &&
+  destination.id === 'tandi'
+) {
+
+  // Stage 1 — Pull back from a different direction
+  await easeCamera({
+    center: [76.894781, 32.602374],
+    zoom: 12.96,
+    pitch: 64.5,
+    bearing: -108.39,
+    duration: 2200,
+    easing: t => t * t * (3 - 2 * t)
+  });
+
+  // Stage 2 — Move towards Tandi
+  await easeCamera({
+    center: destination.center,
+    zoom: destination.zoom,
+    pitch: destination.pitch,
+    bearing: destination.bearing,
+    duration: 2600,
+    easing: t => t * t * (3 - 2 * t)
+  });
+
+  return;
+}
+
+if (
+  STORY[fromIndex]?.id === 'kugti-jot' &&
+  destination.id === 'tandi'
+) {
+
+  const cameraWaypoints = [
+
+    // Start from the current camera position.
+    {
+      center: map.getCenter().toArray(),
+      zoom: map.getZoom(),
+      pitch: map.getPitch(),
+      bearing: map.getBearing()
+    },
+
+    // Waypoint 1 — Leaving Kugti Jot.
+    {
+      center: [76.844651, 32.554483],
+      zoom: 13.313,
+      pitch: 66,
+      bearing: -145.06
+    },
+
+    // Waypoint 2 — Mountain traverse.
+    {
+      center: [76.894781, 32.602374],
+      zoom: 12.96,
+      pitch: 64.5,
+      bearing: -108.39
+    },
+
+    // Waypoint 3 — Turning towards Tandi.
+    {
+      center: [76.94738, 32.600003],
+      zoom: 12.857,
+      pitch: 53.52,
+      bearing: 0
+    },
+
+    // Waypoint 4 — Above Tandi.
+    {
+      center: [76.980444, 32.554338],
+      zoom: 13.741,
+      pitch: 48.02,
+      bearing: 43.21
+    },
+
+    // Finish at the existing Tandi chapter camera.
+    {
+      center: destination.center,
+      zoom: destination.zoom,
+      pitch: destination.pitch,
+      bearing: destination.bearing
+    }
+
+  ];
+
+  await flyCameraThroughWaypoints(
+    cameraWaypoints,
+    6500
+  );
+
+  return;
+}
+
+
+
+
+// This determines the camera transitions for all the routes and route points
   await easeCamera({
     center: destination.center,
     zoom: destination.zoom,
@@ -2858,27 +4632,53 @@ async function migrationCameraMove(
 
 
 // ============================================================
-// ENTER HIMACHAL CASE STUDY
+// ENTER STATE STORY
 // ============================================================
 
-async function enterHimachalCaseStudy() {
+async function enterStateCaseStudy(caseStudy) {
 
   if (
     cameraAnimating
-    ||
-    !storyReady
   ) {
 
     return;
 
   }
 
+  if (!storyReady) {
+    pendingCaseStudy = caseStudy;
+    return;
+  }
+
 
   cameraAnimating =
     true;
 
+  selectedOverviewState = null;
 
-  disableExploration();
+  const storyConfig =
+    STORY_REGISTRY[caseStudy.storyId || caseStudy.id]
+    || STORY_REGISTRY.himachal;
+
+  STORY = storyConfig.chapters;
+  activeDialogues = storyConfig.dialogues;
+  activeStoryId = storyConfig.id;
+  setFlockMarkerAsset(
+    activeStoryId === 'arunachal'
+      ? '/data/images/Yak.svg'
+      : '/data/images/sheep.svg'
+  );
+  activeStoryConfig = storyConfig;
+  activeSeasonCycle =
+    storyConfig.seasons || SEASON_CYCLES.himachal;
+  activeElevationRange =
+    storyConfig.elevationRange || ELEVATION_RANGES.himachal;
+  miniMapController?.setState(miniMapConfigForStory());
+  elevationProfileRenderer?.setProfile(storyConfig.elevationProfile?.data || null);
+  updateProgressStopsForStory();
+
+
+  disableMapInteraction();
 
 
   // Fade atlas text and markers.
@@ -2915,8 +4715,22 @@ async function enterHimachalCaseStudy() {
     currentStoryIndex =
       0;
 
-    flockProgress = 0;
-    updateFlockPosition(0);
+    if (activeStoryId === 'ladakh') {
+      flockProgress = 0;
+      updateLadakhFlockPosition(0);
+    }
+    else if (activeStoryId === 'arunachal') {
+      flockProgress = 0;
+      updateArunachalFlockPosition(0);
+      flockMarker?.getElement().style.setProperty(
+        'display',
+        'none'
+      );
+    }
+    else {
+      flockProgress = routeStartProgress;
+      updateFlockPosition(routeStartProgress);
+    }
 
 
     // India → Himachal.
@@ -2956,9 +4770,11 @@ async function enterHimachalCaseStudy() {
     storyPanel.classList.remove(
       'hidden'
     );
+    chapterIdentity.classList.remove('hidden');
 
 
     updateMapVisibility();
+    updateJourneyInterface();
 
     updateStoryPanel();
 
@@ -2983,7 +4799,7 @@ async function enterHimachalCaseStudy() {
       false;
 
 
-    enableExploration();
+    enableMapInteraction();
 
   }
 
@@ -3009,7 +4825,7 @@ async function returnToAtlas() {
     true;
 
 
-  disableExploration();
+  disableMapInteraction();
 
 
   legend.classList.remove(
@@ -3020,6 +4836,7 @@ async function returnToAtlas() {
   storyPanel.classList.add(
     'hidden'
   );
+  chapterIdentity.classList.add('hidden');
 
 
   updateMapVisibility();
@@ -3073,11 +4890,22 @@ async function returnToAtlas() {
     currentStoryIndex =
       0;
 
-    flockProgress = 0;
-    updateFlockPosition(0);
+    STORY = HIMACHAL_STORY;
+    activeDialogues = HIMACHAL_DIALOGUES;
+    activeStoryId = 'himachal';
+    setFlockMarkerAsset('/data/images/sheep.svg');
+    activeStoryConfig = STORY_REGISTRY.himachal;
+    activeSeasonCycle = SEASON_CYCLES.himachal;
+    activeElevationRange = ELEVATION_RANGES.himachal;
+    miniMapController?.setState(miniMapConfigForStory());
+    elevationProfileRenderer?.setProfile(activeStoryConfig.elevationProfile?.data || null);
+    updateProgressStopsForStory();
+    flockProgress = routeStartProgress;
+    updateFlockPosition(routeStartProgress);
 
 
     updateMapVisibility();
+    updateJourneyInterface();
 
   }
 
@@ -3100,7 +4928,7 @@ async function returnToAtlas() {
       false;
 
 
-    enableExploration();
+    enableMapInteraction();
 
   }
 
@@ -3108,20 +4936,6 @@ async function returnToAtlas() {
 
 
 // ============================================================
-// BACK BUTTON
-// ============================================================
-
-backToAtlasButton.addEventListener(
-
-  'click',
-
-  () => {
-
-    returnToAtlas();
-
-  }
-
-);
 
 
 // ============================================================
@@ -3132,6 +4946,9 @@ async function goToChapter(
   destinationIndex
 ) {
 
+  const destinationIsValid = Number.isInteger(destinationIndex)
+    && destinationIndex >= 0
+    && destinationIndex < STORY.length;
   if (
     atlasMode
     ||
@@ -3167,12 +4984,11 @@ async function goToChapter(
       destinationIndex
     ];
 
-
   cameraAnimating =
     true;
 
 
-  disableExploration();
+  disableMapInteraction();
 
 
   storyPanel.classList.add(
@@ -3188,6 +5004,7 @@ async function goToChapter(
     || destinationIndex === 0
       ? 3300
       : destination.id === 'full-route'
+        || destination.id === 'ladakh-full-route'
         ? 3000
         : (() => {
             const travel = getTravelCamera(
@@ -3199,29 +5016,17 @@ async function goToChapter(
           })();
 
   if (
-    flockMarker
-  ) {
-
-    flockMarker.getElement().style.display = destinationIndex >= 1
-      ? 'block'
-      : 'none';
-
-  }
-
-  if (
-    destinationIndex >= 1
+    activeStoryId === 'himachal'
+    && destinationIndex >= 1
   ) {
 
     [
       'route-points',
       'route-labels',
-      'migration-route-casing',
-      'migration-route-base',
       'migration-route',
-    'migration-route-highlight',
-    'shearing-location',
-    'kugti-sanctuary-fill',
-    'kugti-sanctuary-outline'
+      'migration-route-highlight',
+      'kugti-sanctuary-fill',
+      'kugti-sanctuary-outline'
     ].forEach(
       (layerId) => {
 
@@ -3239,21 +5044,125 @@ async function goToChapter(
 
       }
     );
+const isAutumnReturn =
+  destination.migrationPhase === 'autumn-return';
 
-    updateRouteProgress(
-      getStoryRouteProgress(destination),
-      {
-        duration: transitionDuration
+const targetProgress =
+  getStoryRouteProgress(destination);
+
+if (Number.isFinite(targetProgress) && destination.id !== 'full-route') {
+  const isInitialBharmour =
+  destination.id === 'bharmour' &&
+  previousIndex === 0;
+
+  if (isInitialBharmour) {
+
+  updateRouteProgress(
+    targetProgress,
+    {
+      duration: 0,
+      animate: false,
+      migrationPhase: 'summer',
+      season: getChapterSeason(destination)
+    }
+  );
+
+} else {
+
+  updateRouteProgress(
+    targetProgress,
+    {
+      duration: transitionDuration,
+      migrationPhase: isAutumnReturn
+        ? 'autumn-return'
+        : 'summer',
+      season: getChapterSeason(destination)
+    }
+  );
+
+}
+
+} else {
+
+  console.warn(
+    'Skipping invalid route progress for:',
+    destination.id
+  );
+
+}
+
+}
+else if (
+  activeStoryId === 'ladakh'
+  && destinationIndex >= 1
+) {
+  [
+    'ladakh-route-casing',
+    'ladakh-route',
+    'ladakh-route-points',
+    'ladakh-route-labels'
+  ].forEach(
+    (layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          'visibility',
+          layerId === 'ladakh-route-casing'
+            ? 'none'
+            : 'visible'
+        );
       }
-    );
+    }
+  );
 
-  }
-  else {
+  updateLadakhRouteProgress(
+    getLadakhRouteProgressForCoordinate(
+      destination.routeStop
+    ) || 0,
+    transitionDuration
+  );
+}
+else if (
+  activeStoryId === 'arunachal'
+  && destinationIndex >= 1
+) {
+  flockMarker?.getElement().style.setProperty(
+    'display',
+    'block'
+  );
 
-    updateRouteProgress(
+  [
+    'arunachal-route',
+    'arunachal-route-points',
+    'arunachal-route-labels'
+  ].forEach(
+    (layerId) => {
+      if (map.getLayer(layerId)) {
+        map.setLayoutProperty(
+          layerId,
+          'visibility',
+          'visible'
+        );
+      }
+    }
+  );
+
+  updateArunachalRouteProgress(
+    Number.isFinite(getArunachalChapterProgress(destination))
+      ? getArunachalChapterProgress(destination)
+      : flockProgress,
+    transitionDuration,
+    null,
+    null
+  );
+}
+else {
+
+  updateRouteProgress(
       0,
       {
-        duration: transitionDuration
+        duration: transitionDuration,
+        season: getChapterSeason(destination)
       }
     );
 
@@ -3317,8 +5226,23 @@ async function goToChapter(
     currentStoryIndex =
       destinationIndex;
 
-
     updateMapVisibility();
+
+    if (
+      activeStoryId === 'arunachal'
+      && destination.id === 'arunachal-full-route'
+    ) {
+      if (flockAnimationFrame) {
+        cancelAnimationFrame(flockAnimationFrame);
+        flockAnimationFrame = null;
+      }
+      flockProgress = 1;
+      setArunachalRouteProgressPaint(1, true);
+      updateArunachalFlockPosition(1);
+      updateJourneyPosition();
+    }
+
+    updateJourneyInterface();
 
     updateStoryPanel();
 
@@ -3343,7 +5267,7 @@ async function goToChapter(
       false;
 
 
-    enableExploration();
+    enableMapInteraction();
 
 
     storyPanel.classList.remove(
@@ -3373,6 +5297,9 @@ window.addEventListener(
 
     if (
       atlasMode
+      || journeyExploreMode
+      ||
+      cameraComposer?.isScrollEnabled() === false
       ||
       !storyReady
       ||
@@ -3503,16 +5430,174 @@ map.on(
       });
 
 
-      const routeResponse =
-        await fetch(
-          ROUTE_URL
+
+      try {
+        const himachalBoundaryResponse = await fetch(
+          HIMACHAL_BOUNDARY_URL
         );
+
+        if (!himachalBoundaryResponse.ok) {
+          throw new Error(
+            `Could not load Himachal boundary: ${himachalBoundaryResponse.status}`
+          );
+        }
+
+        const himachalBoundaryGeoJSON =
+          await himachalBoundaryResponse.json();
+
+        map.addSource(
+          'himachal-boundary',
+          {
+            type: 'geojson',
+            data: himachalBoundaryGeoJSON
+          }
+        );
+
+        map.addLayer({
+          id: 'himachal-boundary-fill',
+          type: 'fill',
+          source: 'himachal-boundary',
+          layout: {
+            visibility: 'none'
+          },
+          paint: {
+            'fill-color': '#8fa66f',
+            'fill-opacity': 0.06
+          }
+        });
+
+        map.addLayer({
+          id: 'himachal-boundary-outline',
+          type: 'line',
+          source: 'himachal-boundary',
+          layout: {
+            visibility: 'none',
+            'line-cap': 'round',
+            'line-join': 'round'
+          },
+          paint: {
+            'line-color': '#b7c995',
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              5,
+              1.2,
+              8,
+              2,
+              12,
+              3
+            ],
+            'line-opacity': 0.78
+          }
+        });
+      }
+      catch (error) {
+        console.warn(
+          'Himachal boundary unavailable:',
+          error
+        );
+      }
+
+
+      try {
+        const [ladakhResponse, arunachalResponse] =
+          await Promise.all([
+            fetch(LADAKH_BOUNDARY_URL),
+            fetch(ARUNACHAL_BOUNDARY_URL)
+          ]);
+
+        if (!ladakhResponse.ok || !arunachalResponse.ok) {
+          throw new Error('Could not load Ladakh or Arunachal boundary.');
+        }
+
+        const [ladakhBoundaryGeoJSON, arunachalBoundaryGeoJSON] =
+          await Promise.all([
+            ladakhResponse.json(),
+            arunachalResponse.json()
+          ]);
+
+        [
+          {
+            id: 'ladakh',
+            data: ladakhBoundaryGeoJSON,
+            fillColor: '#8fa66f',
+            color: '#b7c995'
+          },
+          {
+            id: 'arunachal',
+            data: arunachalBoundaryGeoJSON,
+            fillColor: '#7fa89a',
+            color: '#7fa89a'
+          }
+        ].forEach((boundary) => {
+          map.addSource(
+            `${boundary.id}-boundary`,
+            {
+              type: 'geojson',
+              data: boundary.data
+            }
+          );
+
+          map.addLayer({
+            id: `${boundary.id}-boundary-fill`,
+            type: 'fill',
+            source: `${boundary.id}-boundary`,
+            layout: {
+              visibility: 'none'
+            },
+            paint: {
+              'fill-color': boundary.fillColor,
+              'fill-opacity': 0.045
+            }
+          });
+
+          map.addLayer({
+            id: `${boundary.id}-boundary-outline`,
+            type: 'line',
+            source: `${boundary.id}-boundary`,
+            layout: {
+              visibility: 'none',
+              'line-cap': 'round',
+              'line-join': 'round'
+            },
+            paint: {
+              'line-color': boundary.color,
+              'line-width': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                3,
+                1.1,
+                6,
+                1.8,
+                10,
+                2.8
+              ],
+              'line-opacity': 0.82
+            }
+          });
+        });
+      }
+      catch (error) {
+        console.warn(
+          'Ladakh or Arunachal boundary unavailable:',
+          error
+        );
+      }
+
+
+      let routeResponse;
+      try {
+        routeResponse = await fetch(ISPUR_DARCHA_ROUTE_URL);
+      } catch (error) {
+        throw error;
+      }
 
 
       if (
         !routeResponse.ok
       ) {
-
         throw new Error(
           `Could not load route: ${routeResponse.status}`
         );
@@ -3520,8 +5605,12 @@ map.on(
       }
 
 
-      const routeGeoJSON =
-        await routeResponse.json();
+      let routeGeoJSON;
+      try {
+        routeGeoJSON = await routeResponse.json();
+      } catch (error) {
+        throw error;
+      }
 
       prepareRouteCoordinates(
         routeGeoJSON
@@ -3615,9 +5704,24 @@ map.on(
         'The moving flock on the Gaddi migration route'
       );
       flockElement.innerHTML = `
-        <span class="flock-sheep flock-sheep-back" aria-hidden="true"></span>
-        <span class="flock-sheep flock-sheep-middle" aria-hidden="true"></span>
-        <span class="flock-sheep flock-sheep-front" aria-hidden="true"></span>
+        <img
+          class="flock-sheep flock-sheep-back"
+          src="/data/images/sheep.svg"
+          alt=""
+          aria-hidden="true"
+        >
+        <img
+          class="flock-sheep flock-sheep-middle"
+          src="/data/images/sheep.svg"
+          alt=""
+          aria-hidden="true"
+        >
+        <img
+          class="flock-sheep flock-sheep-front"
+          src="/data/images/sheep.svg"
+          alt=""
+          aria-hidden="true"
+        >
       `;
 
       flockMarker = new maplibregl.Marker({
@@ -3625,7 +5729,7 @@ map.on(
         anchor: 'center'
       })
         .setLngLat(
-          getRouteCoordinate(0)
+          getRouteCoordinate(routeStartProgress)
           || STORY[1].center
         )
         .addTo(map);
@@ -3689,6 +5793,92 @@ map.on(
         }
 
       });
+
+
+      // ======================================================
+      // ISPUR-DARCHA ROUTE (SUPPLEMENTAL)
+      // ======================================================
+
+      try {
+        const ispurDarchaResponse = await fetch(
+          ISPUR_DARCHA_ROUTE_URL
+        );
+
+        if (!ispurDarchaResponse.ok) {
+          throw new Error(
+            `Could not load Ispur-Darcha route: ${ispurDarchaResponse.status}`
+          );
+        }
+
+        const ispurDarchaGeoJSON =
+          await ispurDarchaResponse.json();
+
+        map.addSource(
+          'ispur-darcha-route',
+          {
+            type: 'geojson',
+            data: ispurDarchaGeoJSON
+          }
+        );
+
+        map.addLayer({
+          id: 'ispur-darcha-route-casing',
+          type: 'line',
+          source: 'ispur-darcha-route',
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+            visibility: 'none'
+          },
+          paint: {
+            'line-color': 'rgba(28, 22, 16, 0.68)',
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              8,
+              2.2,
+              11,
+              4,
+              14,
+              6.2
+            ],
+            'line-opacity': 0.75
+          }
+        });
+
+        map.addLayer({
+          id: 'ispur-darcha-route',
+          type: 'line',
+          source: 'ispur-darcha-route',
+          layout: {
+            'line-cap': 'round',
+            'line-join': 'round',
+            visibility: 'none'
+          },
+          paint: {
+            'line-color': '#8fa66f',
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              8,
+              1.3,
+              11,
+              2.5,
+              14,
+              4
+            ],
+            'line-opacity': 0.92
+          }
+        });
+      }
+      catch (error) {
+        console.warn(
+          'Supplemental Ispur-Darcha route unavailable:',
+          error
+        );
+      }
 
 
       // ======================================================
@@ -4096,6 +6286,11 @@ map.on(
       const pointsGeoJSON =
         await pointsResponse.json();
 
+      const toTitleCase = (value) =>
+        String(value || '')
+          .toLowerCase()
+          .replace(/\b\w/g, (letter) => letter.toUpperCase());
+
 
       pointsGeoJSON
         .features
@@ -4108,22 +6303,32 @@ map.on(
               {};
 
 
-            const name =
-              feature.properties[
-                'Local Na_1'
-              ]
-              ||
-              'Route stop';
+            const name = toTitleCase(
+              feature.properties['Local Na_1']
+              || 'Route stop'
+            );
 
 
             feature.properties.story_name =
               name;
 
+            const pointName =
+              String(name).trim().toLowerCase();
+
+            feature.properties.story_point_color =
+              pointName === 'darcha'
+                ? '#f18700'
+                : [
+                    'ispur',
+                    'ambota',
+                    'shiv bari'
+                  ].includes(pointName)
+                  ? '#55aadd'
+                  : '#ffffff';
+
 
             const normalised =
-              String(name)
-                .trim()
-                .toLowerCase();
+              pointName;
 
 
             if (
@@ -4191,6 +6396,12 @@ map.on(
         source:
           'story-points',
 
+        filter: [
+          '!=',
+          ['get', 'story_name'],
+          'Lagru'
+        ],
+
         layout: {
 
           visibility:
@@ -4225,9 +6436,9 @@ map.on(
             ],
 
             'stop',
-            17,
+            13,
 
-            27
+            19
 
           ],
 
@@ -4242,29 +6453,15 @@ map.on(
         paint: {
 
           'text-color': [
-
-            'match',
-
-            [
-              'get',
-              'story_type'
-            ],
-
-            'home',
-            '#f3d47b',
-
-            'destination',
-            '#f3d47b',
-
-            '#f2eee4'
-
+            'coalesce',
+            ['get', 'story_point_color'],
+            '#ffffff'
           ],
 
           'text-halo-color':
-            'rgba(20, 17, 13, 0.95)',
+            'rgba(0, 0, 0, 0)',
 
-          'text-halo-width':
-            2
+          'text-halo-width': 0
 
         }
 
@@ -4343,6 +6540,10 @@ map.on(
           'text-field':
             '✂  Shearing',
 
+          'text-font': [
+            'Nunito Sans Medium'
+          ],
+
           'text-size':
             14,
 
@@ -4365,13 +6566,13 @@ map.on(
         paint: {
 
           'text-color':
-            '#f0b86b',
+            '#F2EBDD',
 
           'text-halo-color':
-            'rgba(20, 17, 13, 0.95)',
+            'rgba(35, 32, 28, 0.88)',
 
           'text-halo-width':
-            2
+            1.25
 
         }
 
@@ -4393,6 +6594,12 @@ map.on(
         source:
           'story-points',
 
+        filter: [
+          '!=',
+          ['get', 'story_name'],
+          'Lagru'
+        ],
+
         layout: {
 
           visibility:
@@ -4401,6 +6608,10 @@ map.on(
           'text-field': [
             'get',
             'story_name'
+          ],
+
+          'text-font': [
+            'Nunito Sans Medium'
           ],
 
           'text-size':
@@ -4422,17 +6633,477 @@ map.on(
         paint: {
 
           'text-color':
-            '#f5f1e8',
+            '#F2EBDD',
 
           'text-halo-color':
-            'rgba(15, 15, 12, 0.92)',
+            'rgba(35, 32, 28, 0.88)',
 
           'text-halo-width':
-            2
+            1.25
 
         }
 
       });
+
+
+      // ======================================================
+      // INDIVIDUAL LADAKH ROUTE POINTS
+      // ======================================================
+
+      try {
+        const individualLadakhResponse = await fetch(
+          INDIVIDUAL_LADAKH_POINTS_URL
+        );
+
+        if (!individualLadakhResponse.ok) {
+          throw new Error(
+            `Could not load individual Ladakh route: ${individualLadakhResponse.status}`
+          );
+        }
+
+        const individualLadakhGeoJSON =
+          await individualLadakhResponse.json();
+
+        individualLadakhGeoJSON.features =
+          individualLadakhGeoJSON.features.map(
+            (feature) => ({
+              ...feature,
+              properties: {
+                ...(feature.properties || {}),
+                'Local Name': toTitleCase(
+                  feature.properties?.['Local Name']
+                  || feature.properties?.['Point No.']
+                  || 'Ladakh route point'
+                )
+              }
+            })
+          );
+
+        map.addSource(
+          'individual-ladakh-route',
+          {
+            type: 'geojson',
+            data: individualLadakhGeoJSON
+          }
+        );
+
+        map.addLayer({
+          id: 'individual-ladakh-points',
+          type: 'circle',
+          source: 'individual-ladakh-route',
+          layout: {
+            visibility: 'none'
+          },
+          paint: {
+            'circle-radius': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              8,
+              4,
+              11,
+              5.5,
+              14,
+              7
+            ],
+            'circle-color': '#c58a62',
+            'circle-stroke-color': 'rgba(20, 17, 13, 0.92)',
+            'circle-stroke-width': 1.5,
+            'circle-opacity': 0.94
+          }
+        });
+
+        map.addLayer({
+          id: 'individual-ladakh-labels',
+          type: 'symbol',
+          source: 'individual-ladakh-route',
+          layout: {
+            visibility: 'none',
+            'text-font': [
+              'Nunito Sans Medium'
+            ],
+            'text-field': [
+              'coalesce',
+              ['get', 'Local Name'],
+              ['get', 'Point No.'],
+              'Ladakh route point'
+            ],
+            'text-size': 11,
+            'text-offset': [0, 1.25],
+            'text-anchor': 'top',
+            'text-allow-overlap': false
+          },
+          paint: {
+            'text-color': '#F2EBDD',
+            'text-halo-color': 'rgba(35, 32, 28, 0.88)',
+            'text-halo-width': 1.25
+          }
+        });
+      }
+      catch (error) {
+        console.warn(
+          'Individual Ladakh route unavailable:',
+          error
+        );
+      }
+
+
+      // ======================================================
+      // LADAKH STORY ROUTE AND POINTS
+      // ======================================================
+
+      try {
+        const [ladakhRouteResponse, ladakhPointsResponse] =
+          await Promise.all([
+            fetch(LADAKH_ROUTE_URL),
+            fetch(LADAKH_STORY_POINTS_URL)
+          ]);
+
+        if (
+          !ladakhRouteResponse.ok
+          || !ladakhPointsResponse.ok
+        ) {
+          throw new Error(
+            'Could not load Ladakh story route or points.'
+          );
+        }
+
+        const [ladakhRouteGeoJSON, ladakhPointsGeoJSON] =
+          await Promise.all([
+            ladakhRouteResponse.json(),
+            ladakhPointsResponse.json()
+          ]);
+
+        prepareLadakhRouteCoordinates(
+          ladakhRouteGeoJSON
+        );
+
+        ladakhPointsGeoJSON.features.forEach(
+          (feature) => {
+            feature.properties = feature.properties || {};
+            const type = String(
+              feature.properties.Type || ''
+            ).toLowerCase();
+
+            feature.properties.story_type =
+              type === 'home village'
+                ? 'home'
+                : type === 'pasture'
+                  ? 'destination'
+                  : 'stop';
+          }
+        );
+
+        map.addSource(
+          'ladakh-story-route',
+          {
+            type: 'geojson',
+            data: ladakhRouteGeoJSON,
+            lineMetrics: true
+          }
+        );
+
+        map.addLayer({
+          id: 'ladakh-route-casing',
+          type: 'line',
+          source: 'ladakh-story-route',
+          layout: {
+            visibility: 'none',
+            'line-cap': 'round',
+            'line-join': 'round'
+          },
+          paint: {
+            'line-color': 'rgba(22, 28, 25, 0.88)',
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              5,
+              3.5,
+              10,
+              6,
+              14,
+              9
+            ],
+            'line-opacity': 0.92
+          }
+        });
+
+        map.addLayer({
+          id: 'ladakh-route',
+          type: 'line',
+          source: 'ladakh-story-route',
+          layout: {
+            visibility: 'none',
+            'line-cap': 'round',
+            'line-join': 'round'
+          },
+          paint: {
+            'line-color': 'rgba(0, 0, 0, 0)',
+            'line-gradient': [
+              'interpolate',
+              ['linear'],
+              ['line-progress'],
+              0,
+              'rgba(91, 76, 56, 0)',
+              1,
+              'rgba(91, 76, 56, 0)'
+            ],
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              5,
+              1.5,
+              10,
+              3,
+              14,
+              5
+            ],
+            'line-opacity': 0.92
+          }
+        });
+
+        map.addSource(
+          'ladakh-story-points',
+          {
+            type: 'geojson',
+            data: ladakhPointsGeoJSON
+          }
+        );
+
+        ladakhPointsGeoJSON.features.forEach(
+          (feature) => {
+            if (feature.properties?.Name) {
+              feature.properties.Name = toTitleCase(
+                feature.properties.Name
+              );
+            }
+          }
+        );
+
+        map.addLayer({
+          id: 'ladakh-route-points',
+          type: 'symbol',
+          source: 'ladakh-story-points',
+          layout: {
+            visibility: 'none',
+            'text-field': [
+              'match',
+              ['get', 'story_type'],
+              'home',
+              '●',
+              'destination',
+              '◇',
+              '●'
+            ],
+            'text-size': [
+              'match',
+              ['get', 'story_type'],
+              'stop',
+              13,
+              19
+            ],
+            'text-allow-overlap': true,
+            'text-ignore-placement': true
+          },
+          paint: {
+            'text-color': '#ffffff',
+            'text-halo-color': 'rgba(0, 0, 0, 0)',
+            'text-halo-width': 0
+          }
+        });
+
+        map.addLayer({
+          id: 'ladakh-route-labels',
+          type: 'symbol',
+          source: 'ladakh-story-points',
+          layout: {
+            visibility: 'none',
+            'text-field': [
+              'coalesce',
+              ['get', 'Name'],
+              'Ladakh route point'
+            ],
+            'text-size': 11,
+            'text-offset': [0, 1.25],
+            'text-anchor': 'top',
+            'text-allow-overlap': false
+          },
+          paint: {
+            'text-color': '#f0d0b5',
+            'text-halo-color': 'rgba(15, 15, 12, 0.92)',
+            'text-halo-width': 1.5
+          }
+        });
+      }
+      catch (error) {
+        console.warn(
+          'Ladakh story route unavailable:',
+          error
+        );
+      }
+
+
+      // ======================================================
+      // ARUNACHAL STORY ROUTE AND POINTS
+      // ======================================================
+
+      try {
+        const [arunachalRouteResponse, arunachalPointsResponse] =
+          await Promise.all([
+            fetch(ARUNACHAL_ROUTE_URL),
+            fetch(ARUNACHAL_STORY_POINTS_URL)
+          ]);
+
+        if (
+          !arunachalRouteResponse.ok
+          || !arunachalPointsResponse.ok
+        ) {
+          throw new Error(
+            'Could not load Arunachal route or points.'
+          );
+        }
+
+        const [arunachalRouteGeoJSON, arunachalPointsGeoJSON] =
+          await Promise.all([
+            arunachalRouteResponse.json(),
+            arunachalPointsResponse.json()
+          ]);
+
+        const chronologicalArunachalRoute =
+          prepareArunachalRouteCoordinates(
+            arunachalRouteGeoJSON,
+            arunachalPointsGeoJSON
+          );
+
+        arunachalPointsGeoJSON.features.forEach(
+          (feature) => {
+            feature.properties = feature.properties || {};
+            const type = String(
+              feature.properties.Type || ''
+            ).toLowerCase();
+            feature.properties.story_type =
+              type === 'home village'
+                ? 'home'
+                : type === 'pasture'
+                  ? 'destination'
+                  : 'stop';
+            feature.properties.story_name = toTitleCase(
+              feature.properties.Name || 'Route point'
+            );
+          }
+        );
+
+        map.addSource(
+          'arunachal-story-route',
+          {
+            type: 'geojson',
+            data: chronologicalArunachalRoute,
+            lineMetrics: true
+          }
+        );
+
+        map.addLayer({
+          id: 'arunachal-route',
+          type: 'line',
+          source: 'arunachal-story-route',
+          layout: {
+            visibility: 'none',
+            'line-cap': 'round',
+            'line-join': 'round'
+          },
+          paint: {
+            'line-color': '#f18700',
+            'line-gradient': [
+              'interpolate',
+              ['linear'],
+              ['line-progress'],
+              0,
+              'rgba(91, 76, 56, 0)',
+              1,
+              'rgba(91, 76, 56, 0)'
+            ],
+            'line-width': [
+              'interpolate',
+              ['linear'],
+              ['zoom'],
+              5,
+              1.5,
+              10,
+              3,
+              14,
+              5
+            ],
+            'line-opacity': 0.92
+          }
+        });
+
+        map.addSource(
+          'arunachal-story-points',
+          {
+            type: 'geojson',
+            data: arunachalPointsGeoJSON
+          }
+        );
+
+        map.addLayer({
+          id: 'arunachal-route-points',
+          type: 'symbol',
+          source: 'arunachal-story-points',
+          layout: {
+            visibility: 'none',
+            'text-field': [
+              'match',
+              ['get', 'story_type'],
+              'home',
+              '△',
+              'destination',
+              '●',
+              '●'
+            ],
+            'text-size': [
+              'match',
+              ['get', 'story_type'],
+              'stop',
+              13,
+              19
+            ],
+            'text-allow-overlap': true,
+            'text-ignore-placement': true
+          },
+          paint: {
+            'text-color': '#ffffff',
+            'text-halo-color': 'rgba(0, 0, 0, 0)',
+            'text-halo-width': 0
+          }
+        });
+
+        map.addLayer({
+          id: 'arunachal-route-labels',
+          type: 'symbol',
+          source: 'arunachal-story-points',
+          layout: {
+            visibility: 'none',
+            'text-field': ['get', 'story_name'],
+            'text-size': 11,
+            'text-offset': [0, 1.25],
+            'text-anchor': 'top',
+            'text-allow-overlap': false
+          },
+          paint: {
+            'text-color': '#f5f1e8',
+            'text-halo-color': 'rgba(15, 15, 12, 0.92)',
+            'text-halo-width': 1.5
+          }
+        });
+      }
+      catch (error) {
+        console.warn(
+          'Arunachal story route unavailable:',
+          error
+        );
+      }
 
 
       // ======================================================
@@ -4571,7 +7242,7 @@ map.on(
 
         paint: {
           'fill-color':
-            '#7c9b72',
+            '#65BFA5', //previous: #7c9b72
           'fill-opacity':
             0.18
         }
@@ -4601,7 +7272,7 @@ map.on(
 
         paint: {
           'line-color':
-            '#9ab88b',
+            '#8BD6C3', //previous: 9ab88b
           'line-width': 1.5,
           'line-opacity':
             0.8,
@@ -4628,11 +7299,23 @@ map.on(
       const templeElement =
         document.createElement('div');
 
+      const templeCoordinate = [
+        76.73414143160518,
+        32.4793322013462
+      ];
+      const templeRouteProgress =
+        getRouteProgressForCoordinate(templeCoordinate);
+      const snappedTempleCoordinate =
+        Number.isFinite(templeRouteProgress)
+          ? getRouteCoordinate(templeRouteProgress)
+          : templeCoordinate;
+
       templeElement.className =
         'context-marker temple-marker';
+      templeElement.style.display = 'none';
 
       templeElement.innerHTML = `
-        <span class="context-marker-symbol">✦</span>
+        <span class="context-marker-symbol">●</span>
         <span class="context-marker-label">Kartik Swami Temple</span>
       `;
 
@@ -4641,10 +7324,9 @@ map.on(
           templeElement,
         anchor:
           'bottom-left'
-      })
+        })
         .setLngLat([
-          76.73414143160518,
-          32.4793322013462
+          ...(snappedTempleCoordinate || templeCoordinate)
         ])
         .addTo(map);
 
@@ -4654,6 +7336,7 @@ map.on(
 
       sanctuaryLabelElement.className =
         'context-marker sanctuary-label-marker';
+      sanctuaryLabelElement.style.display = 'none';
 
       sanctuaryLabelElement.textContent =
         'Kugti Wildlife Sanctuary';
@@ -4700,6 +7383,12 @@ map.on(
 
       storyReady =
         true;
+
+      if (pendingCaseStudy) {
+        const queuedCaseStudy = pendingCaseStudy;
+        pendingCaseStudy = null;
+        enterStateCaseStudy(queuedCaseStudy);
+      }
 
 
       console.log(
