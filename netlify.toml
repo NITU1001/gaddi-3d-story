@@ -1,0 +1,10 @@
+# Netlify build settings for the Pastoralism Atlas.
+# Caching and content-type headers are generated into dist/_headers
+# by vite.config.js during the build.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
